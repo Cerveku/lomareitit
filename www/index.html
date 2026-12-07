@@ -38,7 +38,8 @@ button.ghost{background:transparent;color:var(--ok);border:1px solid var(--line)
 #web g.n{cursor:pointer}#web circle{fill:var(--bg);stroke:var(--sea);stroke-width:3}#web g.n.s circle:not(.hit){fill:var(--sea)}#web g.n.hm circle:not(.hit){fill:var(--sea);stroke:var(--sea)}
 #side ul{list-style:none;padding:0;margin:0 0 12px}.outs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .ends li{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}.ends .chip{margin:0;flex:1}.ends .hide{flex:none;padding:6px 12px;font-size:14px}
-#side details{margin-top:6px}span.chip{display:block;padding:8px 16px;border-radius:8px;opacity:.75}#side summary::before{content:'▸';margin-right:8px}#side details[open] summary::before{content:'▾'}#side summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}.srch{margin-bottom:6px}
+#side details{margin-top:6px}span.chip{display:block;padding:8px 16px;border-radius:8px;opacity:.75}#side summary::before{content:'▸';margin-right:8px}#side details[open] summary::before{content:'▾'}#side summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}.srch{margin-bottom:6px}.cb{display:flex;align-items:center;gap:8px;min-height:44px;color:var(--ink)}.cb input{width:22px;min-height:22px;margin:0}
+.opt>li{display:block;padding:12px 0}.opt .oh{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;margin-bottom:6px}.opt .oh button{margin-left:auto}.opt .tl{width:100%}.opt .tl li{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;justify-content:normal;padding:5px 0}.opt .tl .stay{padding-left:12px}.opt .oh{justify-content:flex-start}.opt .oh button{margin-left:auto}
 .api{margin:14px 0;padding:12px;border:2px solid var(--sea);border-radius:12px}.api .ah{display:flex;justify-content:space-between;align-items:center;gap:8px}.api h3{margin:0}
 .fares{list-style:none;padding:0;margin:0}.fares li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.fares small{display:block;color:var(--mut)}.fares .add{min-width:64px;text-align:center}
 .chip{background:var(--sand);color:var(--ink);text-align:left;width:100%;margin-bottom:6px;font-weight:600}.chip small{display:block;font-weight:400;color:var(--mut)}
@@ -107,6 +108,10 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <h3>Halvimmat kirjatuista yhteyksistä</h3>
 <p class="mut">Käy läpi kaikki ketjut kotoa kotiin aikaikkunan sisällä ja vähimmäispituudella. Kohde on paikka, jossa vietetään vähintään yksi yö; samana päivänä jatkuva vaihto ei ole kohde.</p>
 <div class="grid srch"><label>Kohteita vähintään<input id="st-minStops" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa enintään<input id="st-maxNights" type="number" min="1" inputmode="numeric"></label><div class="row"><button id="find">Etsi halvimmat reitit</button></div></div><ul class="res" id="res"></ul>
+<h3>Halvin reissu valituilla kohteilla</h3>
+<p class="mut">Anna kohteet, niin haku kokeilee kaikki järjestykset ja päivät kotoa kotiin aikaikkunan sisällä ja laskee liput, majoituksen ja ruoan. Lentoina käytetään kirjaamiasi yhteyksiä ja sovelluksessa lisäksi Ryanairin suoria lentoja.</p>
+<div class="grid srch"><label class="w2">Kohteet (koodit pilkulla)<input id="st-optDest" placeholder="OTP, SOF, VAR" autocomplete="off"></label><label>Öitä kohteessa vähintään<input id="st-optMin" type="number" min="0" inputmode="numeric"></label><label>Öitä kohteessa enintään<input id="st-optMax" type="number" min="1" inputmode="numeric"></label><label class="cb" id="opt-ryl" hidden><input type="checkbox" id="opt-ry" checked> Hae Ryanairin hinnat</label><div class="row"><button id="opt-run">Etsi halvin reissu</button></div></div>
+<p id="opt-stat" class="mut" role="status"></p><ul class="res opt" id="opt-res"></ul>
 <h3>Tallennetut reitit</h3>
 <div class="scroll"><table class="stack" id="routes"><thead><tr><th>Reitti</th><th class="num">Päiviä</th><th class="num">Liput</th><th class="num">Majoitus</th><th class="num">Ruoka</th><th class="num">Yht. €/hlö</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
@@ -145,7 +150,7 @@ const days=(a,b)=>Math.round(dnum(b)-dnum(a));
 const fd=s=>{if(!s)return '';const [,m,d]=String(s).split('-');return (+d)+'.'+(+m)+'.'};
 const NF=new Intl.NumberFormat('fi-FI',{maximumFractionDigits:0}),eur=n=>NF.format(Math.round(+n||0))+' €';
 const code=s=>String(s||'').trim().toUpperCase();
-const DEF={people:2,perRoom:2,home:'HEL, TLL',start:'2027-07-09',end:'2027-08-08',minDays:14,flightBudget:400,stayBudget:600,minStops:3,maxNights:7,hiddenEnds:[]};
+const DEF={people:2,perRoom:2,home:'HEL, TLL',start:'2027-07-09',end:'2027-08-08',minDays:14,flightBudget:400,stayBudget:600,minStops:3,maxNights:7,hiddenEnds:[],optDest:'',optMin:2,optMax:5};
 const D={legs:[],places:[],routes:[]};
 let set={...DEF},builder=[],sel=null,editLeg=null,db=null,ro=false;
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
@@ -305,6 +310,93 @@ function apiView(){
   else h+='<ul class="fares">'+r.items.map((x,i)=>`<li><span><b>${esc(x.to)}</b> ${esc(x.city)}<small>${esc(x.country)} · ${fd(x.dt.slice(0,10))} klo ${esc(x.dt.slice(11,16))}${x.from!==r.code&&r.code==='@home'?' · '+esc(x.from):''}</small></span><b class="num">${eur(x.price)}</b>${fareAdded(x)?'<span class="mut add">Lisätty</span>':`<button class="hide add" data-addfare="${i}" aria-label="Lisää ${esc(x.to)} yhteyksiin">Lisää</button>`}</li>`).join('')+'</ul>';
   return h+'</div>';
 }
+/* Reissun optimointi: halvin reitti kotoa kotiin valittujen kohteiden kautta.
+   Dynaaminen ohjelmointi tiloilla (käydyt kohteet, nykyinen paikka, päivä) jokaiselle lähtöpäivälle erikseen:
+   kohteita enintään 8, joten tiloja on enintään 256 × 8 × ~31 päivää. Hinta = liput + majoitus + ruoka / hlö. */
+const RY={routes:new Map(),days:new Map(),names:new Map(),at:0};
+const monthsIn=(a,b)=>{const out=[];let [y,m]=a.split('-').map(Number);const [y2,m2]=b.split('-').map(Number);while(y<y2||(y===y2&&m<=m2)){out.push(y+'-'+String(m).padStart(2,'0')+'-01');if(++m>12){m=1;y++}}return out};
+async function ryRoutes(a){
+  if(RY.routes.has(a))return RY.routes.get(a);let s=new Set();
+  try{const j=await getJSON(`https://www.ryanair.com/api/views/locate/searchWidget/routes/en/airport/${a}`);
+    for(const r of Array.isArray(j)?j:[]){const x=r&&r.arrivalAirport;if(!x||!/^[A-Z]{3}$/.test(String(x.code)))continue;s.add(x.code);if(!RY.names.has(x.code))RY.names.set(x.code,{city:String(x.city&&x.city.name||x.name||''),country:String(x.country&&x.country.name||'')})}}catch(e){s=new Set()}
+  RY.routes.set(a,s);return s}
+async function ryDays(a,b,month){
+  const k=a+b+month;if(RY.days.has(k))return RY.days.get(k);const out=[];
+  try{const j=await getJSON(`https://services-api.ryanair.com/farfnd/v4/oneWayFares/${a}/${b}/cheapestPerDay?outboundMonthOfDate=${month}&currency=EUR`);
+    for(const f of (j&&j.outbound&&Array.isArray(j.outbound.fares))?j.outbound.fares:[]){if(!f||f.unavailable||f.soldOut||!f.price||!/^\d{4}-\d\d-\d\d$/.test(String(f.day)))continue;out.push({date:f.day,price:Math.round(+f.price.value*100)/100,dt:String(f.departureDate||'')})}}catch(e){}
+  RY.days.set(k,out);return out}
+async function pool(tasks,n,onDone){let i=0,done=0;const run=async()=>{while(i<tasks.length){const t=tasks[i++];await t();onDone(++done,tasks.length)}};await Promise.all(Array.from({length:n},run))}
+let optRes=[];
+async function optimize(){
+  const stat=t=>{$('#opt-stat').textContent=t};
+  const dest=[...new Set(String(set.optDest||'').split(/[\s,;]+/).map(code).filter(c=>/^[A-Z0-9]{2,5}$/.test(c)&&!isHome(c)))];
+  if(dest.length<1){stat('Anna vähintään yksi kohde, esim. OTP, SOF, TBS.');return}
+  if(dest.length>8){stat('Enintään 8 kohdetta kerralla.');return}
+  const mn=Math.max(0,+set.optMin||0),mx=Math.max(mn,+set.optMax||mn),st=set.start,en=set.end,hs=homes(),useRy=!!HTTP&&$('#opt-ry').checked;
+  $('#opt-run').disabled=true;$('#opt-res').innerHTML='';
+  try{
+  if(Date.now()-RY.at>30*60e3){RY.days.clear();RY.routes.clear();RY.at=Date.now()}
+  /* hinnat: F[a][b] = Map(päivä -> halvin {price,src,leg,dt}); kotikentät yhdistetään solmuksi H */
+  const N=[...dest,'H'],idx=c=>isHome(c)?dest.length:dest.indexOf(c),F=N.map(()=>N.map(()=>new Map()));
+  const put=(a,b,date,o)=>{const i=idx(a),j=idx(b);if(i<0||j<0||i===j||date<st||date>en)return;const m=F[i][j],c=m.get(date);if(!c||o.price<c.price)m.set(date,{...o,date})};
+  for(const l of D.legs)if(l.date)put(l.from,l.to,l.date,{price:+l.price||0,src:'kirjattu',leg:l.id,from:l.from,to:l.to,dt:''});
+  if(useRy){
+    const codes=[...hs,...dest];stat('Haetaan Ryanairin reittejä…');
+    await pool(codes.map(c=>()=>ryRoutes(c)),3,(d,t)=>stat(`Haetaan Ryanairin reittejä ${d}/${t}…`));
+    const tasks=[];
+    for(const a of codes)for(const b of codes){if(a===b||(isHome(a)&&isHome(b))||!RY.routes.get(a)?.has(b))continue;
+      for(const m of monthsIn(st,en))tasks.push(async()=>{for(const f of await ryDays(a,b,m))put(a,b,f.date,{price:f.price,src:'Ryanair',from:a,to:b,dt:f.dt})})}
+    await pool(tasks,3,(d,t)=>stat(`Haetaan Ryanairin hintoja ${d}/${t}…`));
+  }
+  stat('Lasketaan…');await new Promise(r=>setTimeout(r,20));
+  const n=dest.length,full=(1<<n)-1,p=Math.max(1,+set.people||1),rooms=Math.ceil(p/Math.max(1,+set.perRoom||1));
+  const night=dest.map(c=>{const q=PM[c];return ((q&&q.room!==''&&q.room!=null?+q.room:0)*rooms/p)+(q&&q.food!==''&&q.food!=null?+q.food:0)});
+  const D0=dnum(st),T=Math.round(dnum(en)-D0)+1,ds=t=>addDays(st,t),H=n;
+  const fare=(i,j,t)=>F[i][j].get(ds(t));
+  const finals=[];
+  for(let t0=0;t0<T;t0++){
+    /* best[mask][i][t] = {c, prev} */
+    const best=new Map(),key=(m,i,t)=>(m*n+i)*T+t;let frontier=[];
+    for(let j=0;j<n;j++){const f=fare(H,j,t0);if(!f)continue;const k=key(1<<j,j,t0),o={c:f.price,m:1<<j,i:j,t:t0,f,prev:null};const b=best.get(k);if(!b||o.c<b.c){best.set(k,o)}}
+    frontier=[...best.values()];
+    for(let step=1;step<=n;step++){const next=new Map();
+      for(const s of frontier){
+        for(let k2=Math.max(mn,step===n?mn:mn);k2<=mx;k2++){const t2=s.t+k2;if(t2>=T)break;const stay=k2*night[s.i];
+          if(s.m===full){const f=fare(s.i,H,t2);if(f&&(t2-t0)>=(+set.minDays||0))finals.push({c:s.c+stay+f.price,t0,last:{...s},f,k:k2,t2});continue}
+          for(let j=0;j<n;j++){if(s.m&(1<<j))continue;const f=fare(s.i,j,t2);if(!f)continue;const m2=s.m|(1<<j),kk=key(m2,j,t2),c=s.c+stay+f.price,b=next.get(kk);if(!b||c<b.c)next.set(kk,{c,m:m2,i:j,t:t2,f,prev:s,k:k2})}}}
+      frontier=[...next.values()];if(!frontier.length)break}
+  }
+  /* paras per lähtöpäivä, sitten 5 halvinta */
+  const byStart=new Map();for(const x of finals){const b=byStart.get(x.t0);if(!b||x.c<b.c)byStart.set(x.t0,x)}
+  optRes=[...byStart.values()].sort((a,b)=>a.c-b.c).slice(0,5).map(x=>{const segs=[x.f],stays=[];let s=x.last,k=x.k;
+    while(s){stays.unshift({c:dest[s.i],n:k});segs.unshift(s.f);k=s.k;s=s.prev}
+    const missing=stays.filter(y=>{const q=PM[y.c];return y.n>0&&!(q&&q.room!==''&&q.room!=null)}).map(y=>y.c);
+    return {total:x.c,days:x.t2-x.t0,segs,stays,missing,fl:segs.reduce((a,f)=>a+f.price,0)}});
+  const noOut=dest.filter((c,j)=>!F[H][j].size),noIn=dest.filter((c,j)=>!F[j][H].size);
+  renderOpt(finals.length,useRy,noOut,noIn,dest);
+  }catch(e){stat('Haku epäonnistui: '+String(e&&e.message||e))}
+  finally{$('#opt-run').disabled=false}
+}
+function renderOpt(nf,useRy,noOut=[],noIn=[],dest=[]){
+  const st=$('#opt-stat');
+  if(!optRes.length){const lst=(no,txt)=>{const yes=dest.filter(c=>!no.includes(c));return no.length?` ${txt}: ${yes.length?yes.join(', '):'ei mihinkään'}${yes.length?' (ei: '+no.join(', ')+')':''}.`:''};
+    st.textContent=`Ei sopivaa reissua kotoa kotiin kaikkien kohteiden kautta ${fd(set.start)}–${fd(set.end)} näillä öillä${(+set.minDays||0)?' ja vähintään '+set.minDays+' päivän pituudella':''}.`+lst(noOut,'Suoria lentoja kotoa on kohteisiin')+lst(noIn,'Suoria lentoja kotiin on kohteista')+` Kokeile vähemmän kohteita, väljempiä öitä tai kirjaa puuttuva yhteys itse, esim. vaihdollinen lento.${useRy?'':' Ryanairin hinnat eivät olleet mukana.'}`;$('#opt-res').innerHTML='';return}
+  st.textContent=`${nf} kelvollista vaihtoehtoa. Halvimmat eri lähtöpäivillä:`;
+  $('#opt-res').innerHTML=optRes.map((r,i)=>`<li><div class="oh"><b>${eur(r.total)}/hlö</b><span class="mut">${r.days} pv · liput ${eur(r.fl)}</span><button class="ghost hide" data-optuse="${i}">Käytä tätä</button></div><ol class="tl">${r.segs.map((f,j)=>`<li><span class="d">${fd(f.date||'')}</span><span>${esc(f.from)} → ${esc(f.to)} <small class="mut">${esc(f.src)}${f.dt?' klo '+esc(f.dt.slice(11,16)):''}</small></span><b class="num">${eur(f.price)}</b></li>${r.stays[j]?`<li class="stay"><span class="d">${r.stays[j].n} ${r.stays[j].n===1?'yö':'yötä'}</span><span>${esc(pname(r.stays[j].c))}</span><span></span></li>`:''}`).join('')}</ol>${r.missing.length?`<p class="warn">Asumisen hinta puuttuu: ${esc(r.missing.join(', '))}</p>`:''}</li>`).join('');
+}
+async function useOpt(i){
+  const r=optRes[i];if(!r)return;const ids=[];
+  for(const f of r.segs){
+    if(f.leg&&legById(f.leg)){ids.push(f.leg);continue}
+    const ex=D.legs.find(l=>l.from===f.from&&l.to===f.to&&l.date===f.date&&l.co==='Ryanair');if(ex){ids.push(ex.id);continue}
+    const id=mid('l');
+    if(!await putDoc('legs',id,{from:f.from,to:f.to,date:f.date,price:f.price,via:'',mode:'Lento',co:'Ryanair',url:`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${f.date}&isReturn=false&originIata=${f.from}&destinationIata=${f.to}`,note:`${f.dt?'klo '+f.dt.slice(11,16)+' · ':''}Optimointi ${fd(today())}`,checked:today(),hist:[]}))return;
+    ids.push(id);
+    if(!isHome(f.to)&&!D.places.some(p=>p.code===f.to)){const nm=RY.names.get(f.to)||{};await putDoc('places',mid('p'),{code:f.to,name:nm.city||'',country:nm.country||'',room:'',food:'',note:'Lisätty Ryanair-hausta'})}
+  }
+  builder=ids;render();$('#build').scrollIntoView();
+}
+
 function side(){
   let h='';
   if(sel&&sel[0]!=='@'){const p=PM[sel],outs=D.legs.filter(l=>l.from===sel).sort((a,b)=>(+a.price||0)-(+b.price||0));
@@ -363,7 +455,7 @@ function placesView(){
 let rq=0;
 function render(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;PM=Object.fromEntries(D.places.map(p=>[p.code,p]));drawWeb();side();legsView();buildView();routesView();placesView()})}
 
-const SK=['people','perRoom','home','start','end','minDays','flightBudget','stayBudget','minStops','maxNights'];
+const SK=['people','perRoom','home','start','end','minDays','flightBudget','stayBudget','minStops','maxNights','optDest','optMin','optMax'];
 function fillSettings(){for(const k of SK){const el=$('#st-'+k);if(document.activeElement!==el)el.value=set[k]??''}}
 for(const k of SK)$('#st-'+k).addEventListener('change',async e=>{const v=e.target.value;set={...set,[k]:e.target.type==='number'?+v:v};render();await saveSettings()});
 
@@ -403,6 +495,8 @@ document.addEventListener('click',async e=>{
   if(d.node!==undefined){if(suppress){suppress=false;return}sel=sel===d.node?null:d.node;drawWeb();side();return}
   if(d.from!==undefined)return fromHere(d.from,d.date);
   if(d.ry!==undefined){ryanair(d.ry,d.date);return}
+  if(d.optuse!==undefined){await useOpt(+d.optuse);return}
+  if(t.id==='opt-run'){optimize();return}
   if(d.apiclose){apiRes=null;side();return}
   if(d.addfare!==undefined&&apiRes&&apiRes.items[+d.addfare]){const x=apiRes.items[+d.addfare],date=x.dt.slice(0,10);if(fareAdded(x))return;
     const ok=await addDoc('legs',{from:x.from,to:x.to,date,price:x.price,via:'',mode:'Lento',co:'Ryanair',url:`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${date}&isReturn=false&originIata=${x.from}&destinationIata=${x.to}`,note:`${x.fn} klo ${x.dt.slice(11,16)} · Ryanair-haku ${fd(today())}`,checked:today(),hist:[]});
@@ -446,6 +540,7 @@ $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writ
 $('#impf').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>5e6){dstat('Tiedosto on liian suuri.');return}await doImport(await f.text());e.target.value=''});
 $('#impb').addEventListener('click',()=>{const t=$('#impt').value.trim();if(t)doImport(t)});
 
+if(HTTP)$('#opt-ryl').hidden=false;
 fillSettings();render();
 (async()=>{
   if(PREF){try{const r=await PREF.get({key:KEY});if(r&&r.value){const o=JSON.parse(r.value);set={...DEF,...(o.settings||{})};for(const c of ['legs','places','routes'])D[c]=Array.isArray(o[c])?o[c]:[]}}catch(err){note('Tallennettujen tietojen luku epäonnistui.')}fillSettings();render();return}
