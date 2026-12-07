@@ -35,19 +35,20 @@ jobs:
       - name: Allekirjoitusavain
         env:
           KEYSTORE_B64: ${{ secrets.LOMAREITIT_KEYSTORE_B64 }}
+          STORE_PASSWORD: ${{ secrets.LOMAREITIT_STORE_PASSWORD }}
         run: |
           if [ -n "$KEYSTORE_B64" ]; then
             echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/lomareitit.jks"
             echo "LOMAREITIT_KEYSTORE=$RUNNER_TEMP/lomareitit.jks" >> "$GITHUB_ENV"
+            echo "LOMAREITIT_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           else
-            echo "::warning::Salaisuus LOMAREITIT_KEYSTORE_B64 puuttuu: APK allekirjoitetaan vaihtuvalla debug-avaimella, eikä se asennu aiemman version päälle."
+            echo "LOMAREITIT_KEYSTORE=$GITHUB_WORKSPACE/signing/lomareitit.jks" >> "$GITHUB_ENV"
+            echo "LOMAREITIT_STORE_PASSWORD=$(cat signing/store-password.txt)" >> "$GITHUB_ENV"
           fi
           echo "VERSION_NAME=$(node -p "require('./package.json').version")" >> "$GITHUB_ENV"
           echo "VERSION_CODE=${{ github.run_number }}" >> "$GITHUB_ENV"
 
       - name: Rakenna APK
-        env:
-          LOMAREITIT_STORE_PASSWORD: ${{ secrets.LOMAREITIT_STORE_PASSWORD }}
         run: |
           cd android
           ./gradlew assembleRelease --no-daemon

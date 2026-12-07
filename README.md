@@ -19,7 +19,8 @@ muutoksesta ja julkaisee sen Releases-sivulle. Lataa APK puhelimella ja salli as
 tuntemattomasta lähteestä.
 
 Päivitys asentuu vanhan päälle (ja tiedot säilyvät) vain, jos jokainen versio on allekirjoitettu
-samalla avaimella. Avain on repon salaisuuksissa, ei koodissa:
+samalla avaimella. Avain on kansiossa `signing/` (omistajan päätös: henkilökohtainen sovellus).
+Jos haluat siirtää sen pois koodista, aseta repon Actions-salaisuudet, joita koonti käyttää ensisijaisesti:
 
 | Salaisuus | Sisältö |
 |---|---|
