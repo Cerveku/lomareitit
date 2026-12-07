@@ -39,6 +39,8 @@ button.ghost{background:transparent;color:var(--ok);border:1px solid var(--line)
 #side ul{list-style:none;padding:0;margin:0 0 12px}.outs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .ends li{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}.ends .chip{margin:0;flex:1}.ends .hide{flex:none;padding:6px 12px;font-size:14px}
 #side details{margin-top:6px}span.chip{display:block;padding:8px 16px;border-radius:8px;opacity:.75}#side summary::before{content:'▸';margin-right:8px}#side details[open] summary::before{content:'▾'}#side summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}.srch{margin-bottom:6px}
+.api{margin:14px 0;padding:12px;border:2px solid var(--sea);border-radius:12px}.api .ah{display:flex;justify-content:space-between;align-items:center;gap:8px}.api h3{margin:0}
+.fares{list-style:none;padding:0;margin:0}.fares li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line)}.fares small{display:block;color:var(--mut)}.fares .add{min-width:64px;text-align:center}
 .chip{background:var(--sand);color:var(--ink);text-align:left;width:100%;margin-bottom:6px;font-weight:600}.chip small{display:block;font-weight:400;color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 14px;align-items:end}
 .grid .w2{grid-column:span 2}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.row>input,.row>select{flex:1 1 220px;width:auto;margin:0}
@@ -270,14 +272,49 @@ document.querySelector('.zoom').addEventListener('click',e=>{const b=e.target.cl
   if(b.dataset.z==='fit'){touched=false;fitView()}else zoomAt(b.dataset.z==='in'?1.4:1/1.4,w,h)});
 const wro=new ResizeObserver(()=>{if(!touched)drawWeb();else{const p=G;drawWeb();if(p)applyView()}});wro.observe(web);
 
+/* Lentohaku (vain Android-sovelluksessa): Ryanairin halvimmat suorat lennot paikasta minne tahansa.
+   Haku tehdään natiivisti (CapacitorHttp), koska selaimen fetch ei pääse rajapintaan. */
+const HTTP=CAP&&CAP.Plugins&&CAP.Plugins.CapacitorHttp;
+let apiRes=null;
+const addDays=(s,n)=>new Date((dnum(s)+n)*864e5).toISOString().slice(0,10);
+const firstArr=c=>D.legs.filter(l=>l.to===c&&l.date).map(l=>l.date).sort()[0]||set.start;
+async function getJSON(url){const r=await HTTP.get({url,headers:{Accept:'application/json'},connectTimeout:15000,readTimeout:20000});
+  if(r.status!==200)throw new Error('palvelin vastasi '+r.status);return typeof r.data==='string'?JSON.parse(r.data):r.data}
+async function ryanair(code,d){
+  const froms=code==='@home'?homes():[code],from=d&&d>=set.start?d:set.start;
+  let to=code==='@home'?set.end:addDays(from,Math.max(1,+set.maxNights||7));if(to>set.end)to=set.end;
+  apiRes={code,from,to,loading:true,items:[]};side();
+  try{const items=[];
+    let fails=0,lastErr='';
+    for(const f0 of froms){if(!/^[A-Z]{3}$/.test(f0))continue;
+      let j;try{j=await getJSON(`https://services-api.ryanair.com/farfnd/v4/oneWayFares?departureAirportIataCode=${f0}&outboundDepartureDateFrom=${from}&outboundDepartureDateTo=${to}&currency=EUR&market=en-gb&language=en`)}catch(e){fails++;lastErr=String(e&&e.message||e);continue}
+      for(const f of Array.isArray(j&&j.fares)?j.fares:[]){const o=f.outbound||{},a=o.arrivalAirport||{};
+        items.push({from:f0,to:String(a.iataCode||'').toUpperCase(),city:String(a.city&&a.city.name||a.name||''),country:String(a.countryName||''),dt:String(o.departureDate||''),price:Math.round((+(o.price&&o.price.value)||0)*100)/100,fn:String(o.flightNumber||'')})}}
+    if(fails&&fails>=froms.length)throw new Error(lastErr);
+    apiRes={...apiRes,loading:false,items:items.filter(x=>/^[A-Z]{3}$/.test(x.to)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(x.dt)).sort((a,b)=>a.price-b.price)}}
+  catch(e){apiRes={...apiRes,loading:false,err:String(e&&e.message||e)}}
+  side();$('#apires')?.scrollIntoView({block:'nearest'});
+}
+const fareAdded=x=>D.legs.some(l=>l.from===x.from&&l.to===x.to&&l.date===x.dt.slice(0,10)&&l.co==='Ryanair');
+function apiView(){
+  if(!apiRes)return '';const r=apiRes,nm=r.code==='@home'?'kotoa':'paikasta '+pname(r.code);
+  let h=`<div id="apires" class="api"><div class="ah"><h3>Ryanair ${esc(nm)}</h3><button class="ghost hide" data-apiclose="1">Sulje</button></div><p class="mut">Halvin suora lento kuhunkin kohteeseen välillä ${fd(r.from)}–${fd(r.to)}. Hinnat ovat Ryanairin hakuhetken hintoja: tarkista ennen varausta.</p>`;
+  if(r.loading)h+='<p>Haetaan…</p>';
+  else if(r.err)h+=`<p class="warn">Haku epäonnistui: ${esc(r.err)}. Tarkista verkkoyhteys ja yritä uudelleen.</p>`;
+  else if(!r.items.length)h+='<p>Ryanairilla ei ole tältä väliltä myynnissä olevia lentoja.</p>';
+  else h+='<ul class="fares">'+r.items.map((x,i)=>`<li><span><b>${esc(x.to)}</b> ${esc(x.city)}<small>${esc(x.country)} · ${fd(x.dt.slice(0,10))} klo ${esc(x.dt.slice(11,16))}${x.from!==r.code&&r.code==='@home'?' · '+esc(x.from):''}</small></span><b class="num">${eur(x.price)}</b>${fareAdded(x)?'<span class="mut add">Lisätty</span>':`<button class="hide add" data-addfare="${i}" aria-label="Lisää ${esc(x.to)} yhteyksiin">Lisää</button>`}</li>`).join('')+'</ul>';
+  return h+'</div>';
+}
 function side(){
   let h='';
   if(sel&&sel[0]!=='@'){const p=PM[sel],outs=D.legs.filter(l=>l.from===sel).sort((a,b)=>(+a.price||0)-(+b.price||0));
     h+=`<h3>${esc(pname(sel))}</h3><p class="mut">${p&&p.room!==''&&p.room!=null?`Huone ${eur(p.room)}/yö · ruoka ${eur(p.food)}/hlö/pv`:'Asumisen hintaa ei vielä kirjattu.'}</p>`;
     h+=outs.length?'<ul class="outs">'+outs.map(l=>`<li><span>${fd(l.date)} → ${esc(pname(l.to))}</span><b class="num">${eur(l.price)}</b></li>`).join('')+'</ul>':'<p>Ei vielä yhteyksiä eteenpäin.</p>';
-    h+=`<button class="ghost" data-from="${esc(sel)}">Kirjaa yhteys täältä</button>`}
+    h+=`<div class="row"><button class="ghost" data-from="${esc(sel)}">Kirjaa yhteys täältä</button>${HTTP?`<button data-ry="${esc(sel)}" data-date="${esc(firstArr(sel))}">Hae Ryanair-lennot</button>`:''}</div>`}
+  else if(sel==='@out'&&HTTP)h+=`<h3>Koti</h3><div class="row"><button data-ry="@home" data-date="${esc(set.start)}">Hae Ryanair-lennot kotoa</button></div>`;
+  h+=apiView();
   const hid=new Set(Array.isArray(set.hiddenEnds)?set.hiddenEnds:[]),all=openEnds(),oe=all.filter(x=>!hid.has(x[0])),ho=all.filter(x=>hid.has(x[0]));
-  h+='<h3>Selvitä vielä</h3><p class="mut">Paikat, joista ei ole kirjattu jatkoyhteyttä. Piilota umpikujat, joita et aio selvittää.</p>'+(oe.length?'<ul class="ends">'+oe.map(([c,d,v])=>`<li><button class="chip" data-from="${esc(c)}" data-date="${esc(d)}">${esc(pname(c))}<small>${fd(d)} alkaen${v?' · välilaskupaikka':''}</small></button><button class="ghost hide" data-hide="${esc(c)}" aria-label="Piilota ${esc(pname(c))}">Piilota</button></li>`).join('')+'</ul>':`<p class="mut">${all.length?'Kaikki avoimet paikat on piilotettu.':'Kaikista paikoista on kirjattu jatkoyhteys.'}</p>`);
+  h+='<h3>Selvitä vielä</h3><p class="mut">Paikat, joista ei ole kirjattu jatkoyhteyttä. Piilota umpikujat, joita et aio selvittää.</p>'+(oe.length?'<ul class="ends">'+oe.map(([c,d,v])=>`<li><button class="chip" data-from="${esc(c)}" data-date="${esc(d)}">${esc(pname(c))}<small>${fd(d)} alkaen${v?' · välilaskupaikka':''}</small></button>${HTTP?`<button class="ghost hide" data-ry="${esc(c)}" data-date="${esc(d)}" aria-label="Hae Ryanair-lennot paikasta ${esc(pname(c))}">Hae</button>`:''}<button class="ghost hide" data-hide="${esc(c)}" aria-label="Piilota ${esc(pname(c))}">Piilota</button></li>`).join('')+'</ul>':`<p class="mut">${all.length?'Kaikki avoimet paikat on piilotettu.':'Kaikista paikoista on kirjattu jatkoyhteys.'}</p>`);
   if(ho.length)h+=`<details${side.open?' open':''}><summary>Piilotetut (${ho.length})</summary><ul class="ends">${ho.map(([c,d])=>`<li><span class="chip">${esc(pname(c))}<small>${fd(d)} alkaen</small></span><button class="ghost hide" data-unhide="${esc(c)}" aria-label="Palauta ${esc(pname(c))}">Palauta</button></li>`).join('')}</ul></details>`;
   setH($('#side'),h);const dt=$('#side details');if(dt)dt.ontoggle=()=>{side.open=dt.open};
 }
@@ -365,6 +402,12 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-node]');if(!t)return;const d=t.dataset;
   if(d.node!==undefined){if(suppress){suppress=false;return}sel=sel===d.node?null:d.node;drawWeb();side();return}
   if(d.from!==undefined)return fromHere(d.from,d.date);
+  if(d.ry!==undefined){ryanair(d.ry,d.date);return}
+  if(d.apiclose){apiRes=null;side();return}
+  if(d.addfare!==undefined&&apiRes&&apiRes.items[+d.addfare]){const x=apiRes.items[+d.addfare],date=x.dt.slice(0,10);if(fareAdded(x))return;
+    const ok=await addDoc('legs',{from:x.from,to:x.to,date,price:x.price,via:'',mode:'Lento',co:'Ryanair',url:`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${date}&isReturn=false&originIata=${x.from}&destinationIata=${x.to}`,note:`${x.fn} klo ${x.dt.slice(11,16)} · Ryanair-haku ${fd(today())}`,checked:today(),hist:[]});
+    if(ok&&!PM[x.to]&&!D.places.some(p=>p.code===x.to))await addDoc('places',{code:x.to,name:x.city,country:x.country,room:'',food:'',note:'Lisätty Ryanair-hausta'});
+    side();return}
   if(d.hide!==undefined||d.unhide!==undefined){const h=new Set(Array.isArray(set.hiddenEnds)?set.hiddenEnds:[]);if(d.hide!==undefined)h.add(d.hide);else h.delete(d.unhide);set={...set,hiddenEnds:[...h]};render();await saveSettings();return}
   if(d.edit){fillLeg(legById(d.edit));$('#legsec').scrollIntoView();return}
   if(d.pedit){const p=D.places.find(x=>x.id===d.pedit);for(const k of ['code','name','country','room','food','note'])$('#pf-'+k).value=p[k]??'';$('#pf-code').focus();return}

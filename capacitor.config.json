@@ -2,5 +2,12 @@
   "appId": "app.lomareitit",
   "appName": "Lomareitit",
   "webDir": "www",
-  "android": { "allowMixedContent": false }
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
 }
