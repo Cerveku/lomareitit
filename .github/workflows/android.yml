@@ -25,7 +25,9 @@ jobs:
           java-version: 21
           cache: gradle
 
-      - uses: android-actions/setup-android@v3
+      # Ajokoneessa on Android SDK valmiina; hyväksytään lisenssit, jotta Gradle voi ladata puuttuvan alustan.
+      - name: Android SDK -lisenssit
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
 
       - run: npm ci
       - run: npx cap sync android
