@@ -298,7 +298,7 @@ async function ryanair(code,d){
 const fareAdded=x=>D.legs.some(l=>l.from===x.from&&l.to===x.to&&l.date===x.dt.slice(0,10)&&l.co==='Ryanair');
 function apiView(){
   if(!apiRes)return '';const r=apiRes,nm=r.code==='@home'?'kotoa':'paikasta '+pname(r.code);
-  let h=`<div id="apires" class="api"><div class="ah"><h3>Ryanair ${esc(nm)}</h3><button class="ghost hide" data-apiclose="1">Sulje</button></div><p class="mut">Halvin suora lento kuhunkin kohteeseen välillä ${fd(r.from)}–${fd(r.to)}. Hinnat ovat Ryanairin hakuhetken hintoja: tarkista ennen varausta.</p>`;
+  let h=`<div id="apires" class="api"><div class="ah"><h3>Ryanair ${esc(nm)}</h3><button class="ghost hide" data-apiclose="1">Sulje</button></div><p class="mut">Halvin suora lento kuhunkin kohteeseen välillä ${fd(r.from)}–${fd(r.to)} Hinnat ovat Ryanairin hakuhetken hintoja: tarkista ennen varausta.</p>`;
   if(r.loading)h+='<p>Haetaan…</p>';
   else if(r.err)h+=`<p class="warn">Haku epäonnistui: ${esc(r.err)}. Tarkista verkkoyhteys ja yritä uudelleen.</p>`;
   else if(!r.items.length)h+='<p>Ryanairilla ei ole tältä väliltä myynnissä olevia lentoja.</p>';
