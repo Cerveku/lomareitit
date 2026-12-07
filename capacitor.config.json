@@ -1,0 +1,6 @@
+{
+  "appId": "app.lomareitit",
+  "appName": "Lomareitit",
+  "webDir": "www",
+  "android": { "allowMixedContent": false }
+}

@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Lomareitit</string>
+    <string name="title_activity_main">Lomareitit</string>
+    <string name="package_name">app.lomareitit</string>
+    <string name="custom_url_scheme">app.lomareitit</string>
+</resources>
