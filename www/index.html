@@ -37,6 +37,8 @@ button.ghost{background:transparent;color:var(--ok);border:1px solid var(--line)
 #web path.e{fill:none;stroke:var(--mut);stroke-width:1.5;opacity:.7}#web path.e.h{stroke:var(--hot);stroke-width:3;opacity:1}#web path.e.s{stroke:var(--ok);stroke-width:2.5;opacity:1}
 #web g.n{cursor:pointer}#web circle{fill:var(--bg);stroke:var(--sea);stroke-width:3}#web g.n.s circle:not(.hit){fill:var(--sea)}#web g.n.hm circle:not(.hit){fill:var(--sea);stroke:var(--sea)}
 #side ul{list-style:none;padding:0;margin:0 0 12px}.outs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
+.ends li{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}.ends .chip{margin:0;flex:1}.ends .hide{flex:none;padding:6px 12px;font-size:14px}
+#side details{margin-top:6px}span.chip{display:block;padding:8px 16px;border-radius:8px;opacity:.75}#side summary::before{content:'▸';margin-right:8px}#side details[open] summary::before{content:'▾'}#side summary{cursor:pointer;color:var(--mut);min-height:44px;display:flex;align-items:center}.srch{margin-bottom:6px}
 .chip{background:var(--sand);color:var(--ink);text-align:left;width:100%;margin-bottom:6px;font-weight:600}.chip small{display:block;font-weight:400;color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 14px;align-items:end}
 .grid .w2{grid-column:span 2}.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:12px 0}.row>input,.row>select{flex:1 1 220px;width:auto;margin:0}
@@ -101,8 +103,8 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <p class="mut">Ketjuta yhteydet kotoa kotiin. Yöt lasketaan päivämääristä, majoitus ja ruoka paikkojen hinnoista.</p>
 <div class="bld"><div id="build"></div><div class="sum alt" id="sum"></div></div>
 <h3>Halvimmat kirjatuista yhteyksistä</h3>
-<p class="mut">Käy läpi kaikki ketjut kotoa kotiin aikaikkunan sisällä ja vähimmäispituudella.</p>
-<button id="find">Etsi halvimmat reitit</button><ul class="res" id="res"></ul>
+<p class="mut">Käy läpi kaikki ketjut kotoa kotiin aikaikkunan sisällä ja vähimmäispituudella. Kohde on paikka, jossa vietetään vähintään yksi yö; samana päivänä jatkuva vaihto ei ole kohde.</p>
+<div class="grid srch"><label>Kohteita vähintään<input id="st-minStops" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa enintään<input id="st-maxNights" type="number" min="1" inputmode="numeric"></label><div class="row"><button id="find">Etsi halvimmat reitit</button></div></div><ul class="res" id="res"></ul>
 <h3>Tallennetut reitit</h3>
 <div class="scroll"><table class="stack" id="routes"><thead><tr><th>Reitti</th><th class="num">Päiviä</th><th class="num">Liput</th><th class="num">Majoitus</th><th class="num">Ruoka</th><th class="num">Yht. €/hlö</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
@@ -141,7 +143,7 @@ const days=(a,b)=>Math.round(dnum(b)-dnum(a));
 const fd=s=>{if(!s)return '';const [,m,d]=String(s).split('-');return (+d)+'.'+(+m)+'.'};
 const NF=new Intl.NumberFormat('fi-FI',{maximumFractionDigits:0}),eur=n=>NF.format(Math.round(+n||0))+' €';
 const code=s=>String(s||'').trim().toUpperCase();
-const DEF={people:2,perRoom:2,home:'HEL, TLL',start:'2027-07-09',end:'2027-08-08',minDays:14,flightBudget:400,stayBudget:600};
+const DEF={people:2,perRoom:2,home:'HEL, TLL',start:'2027-07-09',end:'2027-08-08',minDays:14,flightBudget:400,stayBudget:600,minStops:3,maxNights:7,hiddenEnds:[]};
 const D={legs:[],places:[],routes:[]};
 let set={...DEF},builder=[],sel=null,editLeg=null,db=null,ro=false;
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
@@ -274,9 +276,10 @@ function side(){
     h+=`<h3>${esc(pname(sel))}</h3><p class="mut">${p&&p.room!==''&&p.room!=null?`Huone ${eur(p.room)}/yö · ruoka ${eur(p.food)}/hlö/pv`:'Asumisen hintaa ei vielä kirjattu.'}</p>`;
     h+=outs.length?'<ul class="outs">'+outs.map(l=>`<li><span>${fd(l.date)} → ${esc(pname(l.to))}</span><b class="num">${eur(l.price)}</b></li>`).join('')+'</ul>':'<p>Ei vielä yhteyksiä eteenpäin.</p>';
     h+=`<button class="ghost" data-from="${esc(sel)}">Kirjaa yhteys täältä</button>`}
-  const oe=openEnds();
-  h+='<h3>Selvitä vielä</h3><p class="mut">Paikat, joista ei ole kirjattu jatkoyhteyttä.</p>'+(oe.length?'<ul>'+oe.map(([c,d,v])=>`<li><button class="chip" data-from="${esc(c)}" data-date="${esc(d)}">${esc(pname(c))}<small>${fd(d)} alkaen${v?' · välilaskupaikka':''}</small></button></li>`).join('')+'</ul>':'<p class="mut">Kaikista paikoista on kirjattu jatkoyhteys.</p>');
-  setH($('#side'),h);
+  const hid=new Set(Array.isArray(set.hiddenEnds)?set.hiddenEnds:[]),all=openEnds(),oe=all.filter(x=>!hid.has(x[0])),ho=all.filter(x=>hid.has(x[0]));
+  h+='<h3>Selvitä vielä</h3><p class="mut">Paikat, joista ei ole kirjattu jatkoyhteyttä. Piilota umpikujat, joita et aio selvittää.</p>'+(oe.length?'<ul class="ends">'+oe.map(([c,d,v])=>`<li><button class="chip" data-from="${esc(c)}" data-date="${esc(d)}">${esc(pname(c))}<small>${fd(d)} alkaen${v?' · välilaskupaikka':''}</small></button><button class="ghost hide" data-hide="${esc(c)}" aria-label="Piilota ${esc(pname(c))}">Piilota</button></li>`).join('')+'</ul>':`<p class="mut">${all.length?'Kaikki avoimet paikat on piilotettu.':'Kaikista paikoista on kirjattu jatkoyhteys.'}</p>`);
+  if(ho.length)h+=`<details${side.open?' open':''}><summary>Piilotetut (${ho.length})</summary><ul class="ends">${ho.map(([c,d])=>`<li><span class="chip">${esc(pname(c))}<small>${fd(d)} alkaen</small></span><button class="ghost hide" data-unhide="${esc(c)}" aria-label="Palauta ${esc(pname(c))}">Palauta</button></li>`).join('')}</ul></details>`;
+  setH($('#side'),h);const dt=$('#side details');if(dt)dt.ontoggle=()=>{side.open=dt.open};
 }
 
 function legsView(){
@@ -323,7 +326,7 @@ function placesView(){
 let rq=0;
 function render(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;PM=Object.fromEntries(D.places.map(p=>[p.code,p]));drawWeb();side();legsView();buildView();routesView();placesView()})}
 
-const SK=['people','perRoom','home','start','end','minDays','flightBudget','stayBudget'];
+const SK=['people','perRoom','home','start','end','minDays','flightBudget','stayBudget','minStops','maxNights'];
 function fillSettings(){for(const k of SK){const el=$('#st-'+k);if(document.activeElement!==el)el.value=set[k]??''}}
 for(const k of SK)$('#st-'+k).addEventListener('change',async e=>{const v=e.target.value;set={...set,[k]:e.target.type==='number'?+v:v};render();await saveSettings()});
 
@@ -345,15 +348,15 @@ $('#pf').addEventListener('submit',async e=>{e.preventDefault();
 });
 
 $('#find').addEventListener('click',()=>{
-  const by=new Map(),res=[];let steps=0;
+  const by=new Map(),res=[],minS=Math.max(1,+set.minStops||1),maxN=Math.max(1,+set.maxNights||99);let steps=0;
   for(const l of D.legs){if(!l.date)continue;if(!by.has(l.from))by.set(l.from,[]);by.get(l.from).push(l)}
   const go=(path,seen)=>{if(++steps>60000)return;const last=path.at(-1);
-    if(isHome(last.to)){const c=cost(path);if(c.days>=(+set.minDays||0))res.push({ids:path.map(l=>l.id),c});return}
+    if(isHome(last.to)){const c=cost(path);if(c.days>=(+set.minDays||0)&&c.stays.filter(x=>x.n>0).length>=minS)res.push({ids:path.map(l=>l.id),c});return}
     if(path.length>=10)return;
-    for(const n of by.get(last.to)||[]){if(n.date<last.date||n.date>set.end)continue;if(!isHome(n.to)&&seen.has(n.to))continue;seen.add(n.to);path.push(n);go(path,seen);path.pop();seen.delete(n.to)}};
+    for(const n of by.get(last.to)||[]){if(n.date<last.date||n.date>set.end||days(last.date,n.date)>maxN)continue;if(!isHome(n.to)&&seen.has(n.to))continue;seen.add(n.to);path.push(n);go(path,seen);path.pop();seen.delete(n.to)}};
   for(const l of D.legs)if(isHome(l.from)&&l.date>=set.start&&l.date<=set.end)go([l],new Set([l.to]));
   res.sort((a,b)=>a.c.total-b.c.total);const top=res.slice(0,6);
-  $('#res').innerHTML=top.length?top.map((r,i)=>{const ls=r.ids.map(legById);return `<li><span><b>${eur(r.c.total)}/hlö</b> · ${r.c.days} pv · ${esc([ls[0].from,...ls.map(l=>l.to)].join(' → '))}${r.c.missing.length?` <small class="warn">hinta puuttuu: ${esc(r.c.missing.join(', '))}</small>`:''}</span><button class="ghost" data-take="${i}">Avaa rakentajaan</button></li>`}).join(''):`<li class="mut">Kirjatuista yhteyksistä ei synny ${esc(set.minDays)} päivän reittiä kotoa kotiin. Kirjaa lisää yhteyksiä tai lyhennä vähimmäispituutta.</li>`;
+  $('#res').innerHTML=top.length?top.map((r,i)=>{const ls=r.ids.map(legById);return `<li><span><b>${eur(r.c.total)}/hlö</b> · ${r.c.days} pv · ${(k=>k+(k===1?' kohde':' kohdetta'))(r.c.stays.filter(x=>x.n>0).length)} · ${esc([ls[0].from,...ls.map(l=>l.to)].join(' → '))}${r.c.missing.length?` <small class="warn">hinta puuttuu: ${esc(r.c.missing.join(', '))}</small>`:''}</span><button class="ghost" data-take="${i}">Avaa rakentajaan</button></li>`}).join(''):`<li class="mut">Kirjatuista yhteyksistä ei synny vähintään ${esc(set.minDays)} päivän reittiä kotoa kotiin, jossa on vähintään ${minS} kohdetta ja enintään ${maxN} yötä kussakin. Kirjaa lisää yhteyksiä tai löysennä ehtoja.</li>`;
   $('#res').dataset.r=JSON.stringify(top.map(r=>r.ids));
 });
 
@@ -362,6 +365,7 @@ document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-node]');if(!t)return;const d=t.dataset;
   if(d.node!==undefined){if(suppress){suppress=false;return}sel=sel===d.node?null:d.node;drawWeb();side();return}
   if(d.from!==undefined)return fromHere(d.from,d.date);
+  if(d.hide!==undefined||d.unhide!==undefined){const h=new Set(Array.isArray(set.hiddenEnds)?set.hiddenEnds:[]);if(d.hide!==undefined)h.add(d.hide);else h.delete(d.unhide);set={...set,hiddenEnds:[...h]};render();await saveSettings();return}
   if(d.edit){fillLeg(legById(d.edit));$('#legsec').scrollIntoView();return}
   if(d.pedit){const p=D.places.find(x=>x.id===d.pedit);for(const k of ['code','name','country','room','food','note'])$('#pf-'+k).value=p[k]??'';$('#pf-code').focus();return}
   if(d.del){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Varmasti?';setTimeout(()=>{t.classList.remove('sure');t.textContent='Poista'},3000);return}
@@ -388,7 +392,7 @@ async function doImport(txt){
   for(const l of o.legs){if(!l||!l.from||!l.to)continue;if(await putDoc('legs',okId(l.id)?l.id:mid('l'),{...clean(l),from:code(l.from),to:code(l.to)}))nl++}
   for(const p of Array.isArray(o.places)?o.places:[]){if(!p||!p.code)continue;const c=code(p.code),ex=D.places.find(x=>x.code===c);if(await putDoc('places',ex?ex.id:(okId(p.id)?p.id:mid('p')),{...clean(p),code:c}))np++}
   for(const r of Array.isArray(o.routes)?o.routes:[]){if(!r||!Array.isArray(r.legs))continue;if(await putDoc('routes',okId(r.id)?r.id:mid('r'),clean(r)))nr++}
-  if(o.settings&&typeof o.settings==='object'){set={...DEF,...set,...clean(o.settings)};fillSettings();await saveSettings()}
+  if(o.settings&&typeof o.settings==='object'){const hz=[...new Set([...(set.hiddenEnds||[]),...(Array.isArray(o.settings.hiddenEnds)?o.settings.hiddenEnds:[])])];set={...DEF,...set,...clean(o.settings),hiddenEnds:hz};fillSettings();await saveSettings()}
   render();dstat(`Tuotu ${nl} yhteyttä, ${np} paikkaa ja ${nr} reittiä.`);
 }
 if(CAP&&CAP.Plugins.Filesystem&&CAP.Plugins.Share){$('#exp').hidden=false;$('#exp').addEventListener('click',async()=>{
