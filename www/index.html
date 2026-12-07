@@ -29,10 +29,13 @@ button.ghost{background:transparent;color:var(--ok);border:1px solid var(--line)
 #note{min-height:0;margin:0}#note:not(:empty){background:var(--hot);color:#fff;padding:10px max(5vw,16px)}
 .top{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:24px}
 .fig{position:relative;min-height:400px;background:var(--sea2);border-radius:14px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
-#web text{font:600 14px Barlow,sans-serif;fill:var(--ink);paint-order:stroke;stroke:var(--sea2);stroke-width:5px;stroke-linejoin:round}
-#web .pr{font-size:13px;fill:var(--mut)}#web .pr.h{fill:var(--hot2)}#web .emp{fill:var(--mut);font-weight:400}
+#web{touch-action:none;cursor:grab}#web:active{cursor:grabbing}
+#web text{font-family:Barlow,sans-serif;font-weight:600;fill:var(--ink);paint-order:stroke;stroke:var(--sea2);stroke-linejoin:round;pointer-events:none}
+#web circle.hit{fill:transparent;stroke:none}
+.zoom{position:absolute;right:10px;top:10px;display:flex;gap:6px}.zoom button{min-width:44px;padding:6px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:18px;line-height:1}.zoom button[data-z=fit]{font-size:15px}
+#web .pr{fill:var(--mut)}#web .pr.h{fill:var(--hot2)}#web .emp{fill:var(--mut);font-weight:400}
 #web path.e{fill:none;stroke:var(--mut);stroke-width:1.5;opacity:.7}#web path.e.h{stroke:var(--hot);stroke-width:3;opacity:1}#web path.e.s{stroke:var(--ok);stroke-width:2.5;opacity:1}
-#web g.n{cursor:pointer}#web circle{fill:var(--bg);stroke:var(--sea);stroke-width:3}#web g.n.s circle{fill:var(--sea)}#web g.n.hm circle{fill:var(--sea);stroke:var(--sea)}
+#web g.n{cursor:pointer}#web circle{fill:var(--bg);stroke:var(--sea);stroke-width:3}#web g.n.s circle:not(.hit){fill:var(--sea)}#web g.n.hm circle:not(.hit){fill:var(--sea);stroke:var(--sea)}
 #side ul{list-style:none;padding:0;margin:0 0 12px}.outs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .chip{background:var(--sand);color:var(--ink);text-align:left;width:100%;margin-bottom:6px;font-weight:600}.chip small{display:block;font-weight:400;color:var(--mut)}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px 14px;align-items:end}
@@ -49,11 +52,11 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 .bar{margin-top:14px}.bl{display:flex;justify-content:space-between;gap:10px;font-size:15px}.bt{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin-top:4px}.bt i{display:block;height:100%;background:var(--ok)}.bt i.over{background:var(--hot)}
 .warn{color:var(--hot2);font-weight:600}.okk{color:var(--ok);font-weight:600}
 .res li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}.res{list-style:none;padding:0}
-.scroll{overflow-x:auto}textarea{min-height:110px;font:14px/1.4 ui-monospace,monospace}
+.scroll{overflow-x:auto}.cv{content-visibility:auto;contain-intrinsic-size:auto 900px}textarea{min-height:110px;font:14px/1.4 ui-monospace,monospace}
 .filebtn{position:relative;display:inline-flex;align-items:center;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:8px;color:var(--ok);font-weight:600;font-size:16px;cursor:pointer}.filebtn input{position:absolute;opacity:0;width:1px;height:1px;min-height:0}.filebtn:focus-within{outline:3px solid var(--hot);outline-offset:2px}
-@media(max-width:900px){.top,.bld{grid-template-columns:1fr}.fig{min-height:360px}}
+@media(max-width:900px){.top,.bld{grid-template-columns:1fr}.fig{min-height:min(65vh,520px)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.act{text-align:start}.grid .w2{grid-column:auto}}
-</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head><body>
+</style></head><body>
 <header class="band"><div class="in">
 <h1>Lomareitit 2027</h1>
 <p>Kirjaa jokainen löytämäsi lento, juna tai bussi. Kartta näyttää, mistä pääsee eteenpäin, ja laskuri kertoo koko reissun hinnan majoituksineen.</p>
@@ -70,11 +73,11 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <p id="note" role="status"></p>
 
 <section class="band"><div class="in top">
-<div><h2>Reittiverkko</h2><p class="mut">Koti vasemmalla, paluu oikealla, paikat päivämäärän mukaan. Napauta paikkaa nähdäksesi yhteydet sieltä.</p><div class="fig"><svg id="web" role="img" aria-label="Kirjatut yhteydet verkkona"></svg></div></div>
+<div><h2>Reittiverkko</h2><p class="mut">Koti vasemmalla, paluu oikealla, paikat päivämäärän mukaan. Vedä liikuttaaksesi, nipistä tai käytä +/− zoomataksesi. Napauta paikkaa nähdäksesi yhteydet sieltä.</p><div class="fig"><svg id="web" role="img" aria-label="Kirjatut yhteydet verkkona"></svg><div class="zoom"><button type="button" data-z="in" aria-label="Lähemmäs">+</button><button type="button" data-z="out" aria-label="Kauemmas">−</button><button type="button" data-z="fit">Sovita</button></div></div></div>
 <aside id="side"></aside>
 </div></section>
 
-<section class="band alt" id="legsec"><div class="in">
+<section class="band alt cv" id="legsec"><div class="in">
 <h2>Yhteydet</h2>
 <form id="lf" class="grid" autocomplete="off">
 <label>Mistä (koodi)<input id="lf-from" list="codes" required placeholder="TLL"></label>
@@ -93,7 +96,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <div class="scroll"><table class="stack" id="legs"><thead><tr><th>Päivä</th><th>Yhteys</th><th>Välilasku</th><th>Kulku</th><th class="num">€/hlö</th><th>Tarkistettu</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
-<section class="band"><div class="in">
+<section class="band cv"><div class="in">
 <h2>Reitinrakentaja</h2>
 <p class="mut">Ketjuta yhteydet kotoa kotiin. Yöt lasketaan päivämääristä, majoitus ja ruoka paikkojen hinnoista.</p>
 <div class="bld"><div id="build"></div><div class="sum alt" id="sum"></div></div>
@@ -104,7 +107,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <div class="scroll"><table class="stack" id="routes"><thead><tr><th>Reitti</th><th class="num">Päiviä</th><th class="num">Liput</th><th class="num">Majoitus</th><th class="num">Ruoka</th><th class="num">Yht. €/hlö</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
-<section class="band alt"><div class="in">
+<section class="band alt cv"><div class="in">
 <h2>Asumisen hinnat paikoittain</h2>
 <p class="mut">Huoneen hinta yöltä ja ruoka henkilöä kohden päivässä. Laskuri jakaa huoneen hinnan huonetovereiden kesken.</p>
 <form id="pf" class="grid" autocomplete="off">
@@ -119,7 +122,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <div class="scroll"><table class="stack" id="places"><thead><tr><th>Paikka</th><th>Maa</th><th class="num">Huone €/yö</th><th class="num">Ruoka €/hlö/pv</th><th>Muistiinpano</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
-<section class="band"><div class="in">
+<section class="band cv"><div class="in">
 <h2>Tietojen siirto</h2>
 <p class="mut">Vie kaikki yhteydet, paikat, reitit ja asetukset yhtenä JSON-tiedostona ja tuo ne toiseen laitteeseen tai verkkosovellukseen. Tuonti yhdistää tiedot: samat yhteydet ja reitit päivittyvät, ja paikat yhdistetään koodin mukaan.</p>
 <div class="row"><button id="exp" hidden>Vie tiedosto</button><button class="ghost" id="copy">Kopioi leikepöydälle</button><label class="filebtn">Tuo tiedosto<input type="file" id="impf" accept="application/json,.json,text/plain"></label></div>
@@ -136,11 +139,12 @@ const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth
 const dnum=s=>{const [y,m,d]=String(s).split('-').map(Number);return Date.UTC(y,m-1,d)/864e5};
 const days=(a,b)=>Math.round(dnum(b)-dnum(a));
 const fd=s=>{if(!s)return '';const [,m,d]=String(s).split('-');return (+d)+'.'+(+m)+'.'};
-const eur=n=>Math.round(+n||0).toLocaleString('fi-FI')+' €';
+const NF=new Intl.NumberFormat('fi-FI',{maximumFractionDigits:0}),eur=n=>NF.format(Math.round(+n||0))+' €';
 const code=s=>String(s||'').trim().toUpperCase();
 const DEF={people:2,perRoom:2,home:'HEL, TLL',start:'2027-07-09',end:'2027-08-08',minDays:14,flightBudget:400,stayBudget:600};
 const D={legs:[],places:[],routes:[]};
 let set={...DEF},builder=[],sel=null,editLeg=null,db=null,ro=false;
+const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
 const note=t=>{$('#note').textContent=t};
 const homes=()=>String(set.home||'').split(/[\s,;]+/).map(code).filter(Boolean);
 const isHome=c=>homes().includes(c);
@@ -180,32 +184,89 @@ function openEnds(){
   return [...first].filter(([c,o])=>!D.legs.some(l=>l.from===c&&l.date>=o.d)).map(([c,o])=>[c,o.d,o.v]).sort((a,b)=>a[1]<b[1]?-1:1);
 }
 
+/* Reittiverkko: maailmakoordinaateissa piirretty verkko, jota liikutetaan ja zoomataan muuttamalla
+   vain #vp-ryhmän transformia. Tekstit sijoitetaan päällekkäisyyttä välttäen ja aina samankokoisina
+   ruudulla; ne lasketaan uudelleen vain, kun zoomaus muuttuu. */
 const web=$('#web');
-function drawWeb(){
-  const W=web.clientWidth,H=web.clientHeight;if(!W||!H)return;
-  const narrow=W<520,ls=D.legs.filter(l=>l.from&&l.to&&l.date);
-  if(!ls.length){web.innerHTML=`<text class="emp" x="${W/2}" y="${H/2}" text-anchor="middle">Kirjaa ensimmäinen yhteys, niin verkko alkaa piirtyä.</text>`;return}
-  const st=dnum(set.start),span=Math.max(1,dnum(set.end)-st),pad=narrow?26:50;
+let G=null,VW={k:1,x:0,y:0},touched=false,suppress=false,lbK=0,lbRq=0;
+const SNS='http://www.w3.org/2000/svg';
+function layoutGraph(vw,vh){
+  const ls=D.legs.filter(l=>l.from&&l.to&&l.date);if(!ls.length)return null;
   const nid=(c,dep)=>isHome(c)?(dep?'@out':'@in'):c,N=new Map();
   const add=(id,d)=>{let n=N.get(id);if(!n)N.set(id,n={id,ds:[]});n.ds.push(dnum(d))};
   for(const l of ls){add(nid(l.from,1),l.date);add(nid(l.to,0),l.date)}
-  const nodes=[...N.values()];
-  for(const n of nodes){if(n.id==='@out'){n.x=pad;n.y=H/2}else if(n.id==='@in'){n.x=W-pad;n.y=H/2}else{const a=n.ds.reduce((s,x)=>s+x,0)/n.ds.length;n.x=pad+50+Math.min(1,Math.max(0,(a-st)/span))*(W-2*pad-100)}}
-  const lanes=Math.max(2,Math.floor((H-80)/50)),lastX=Array(lanes).fill(-1e9),order=[...Array(lanes).keys()].sort((a,b)=>Math.abs(a-(lanes-1)/2)-Math.abs(b-(lanes-1)/2));
-  for(const n of nodes.filter(n=>n.id[0]!=='@').sort((a,b)=>a.x-b.x)){let best=order[0],gap=-1e9;for(const k of order){const g=n.x-lastX[k];if(g>(narrow?70:120)){best=k;break}if(g>gap){gap=g;best=k}}lastX[best]=n.x;n.y=40+best*(H-80)/(lanes-1)}
-  const pos=Object.fromEntries(nodes.map(n=>[n.id,n])),E=new Map(),inR=new Set(builder);
-  for(const l of ls){const a=nid(l.from,1),b=nid(l.to,0),k=a+'>'+b;let e=E.get(k);if(!e)E.set(k,e={a,b,min:Infinity,n:0,h:false});e.n++;e.min=Math.min(e.min,+l.price||0);if(inR.has(l.id))e.h=true}
-  let es='',lb='';
-  for(const e of E.values()){const A=pos[e.a],B=pos[e.b];const dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1;const cx=(A.x+B.x)/2-dy/len*22,cy=(A.y+B.y)/2+dx/len*22;
-    const ex=B.x-(B.x-cx)/(Math.hypot(B.x-cx,B.y-cy)||1)*11,ey=B.y-(B.y-cy)/(Math.hypot(B.x-cx,B.y-cy)||1)*11;
-    const cls=e.h?'h':(sel&&e.a===sel?'s':'');es+=`<path class="e ${cls}" d="M${A.x.toFixed(1)},${A.y.toFixed(1)}Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}" marker-end="url(#${e.h?'ah':'am'})"/>`;
-    const mx=.25*A.x+.5*cx+.25*ex,my=.25*A.y+.5*cy+.25*ey;lb+=`<text class="pr ${e.h?'h':''}" x="${mx.toFixed(1)}" y="${(my+4).toFixed(1)}" text-anchor="middle">${eur(e.min)}${e.n>1?' ('+e.n+')':''}</text>`}
-  const nd=nodes.map(n=>{const hm=n.id[0]==='@',lab=hm?(n.id==='@out'?'Koti':'Paluu'):(narrow||!PM[n.id]?.name?n.id:n.id+' '+PM[n.id].name);
-    const anc=n.id==='@out'?'start':n.id==='@in'?'end':'middle';
-    return `<g class="n ${hm?'hm':''} ${n.id===sel?'s':''}" data-node="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(lab)}"><circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${hm?9:7}"/><text x="${(n.x+(anc==='start'?-8:anc==='end'?8:0)).toFixed(1)}" y="${(n.y-14).toFixed(1)}" text-anchor="${anc}">${esc(lab)}</text></g>`}).join('');
-  web.innerHTML=`<defs><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7d8f8e"/></marker><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff5a3c"/></marker></defs>${es}${lb}${nd}`;
+  const nodes=[...N.values()],all=nodes.flatMap(n=>n.ds),st=Math.min(dnum(set.start),...all),en=Math.max(dnum(set.end),...all),span=Math.max(1,en-st);
+  const mids=nodes.filter(n=>n.id[0]!=='@'),W0=Math.max(vw,span*42+260);
+  for(const n of mids){const a=n.ds.reduce((s,x)=>s+x,0)/n.ds.length;n.x=150+(a-st)/span*(W0-300)}
+  /* Rivejä on rajallisesti; jos samalle kohdalle osuu liikaa paikkoja, ne siirtyvät oikealle. */
+  const L=Math.max(3,Math.min(mids.length,Math.round(Math.sqrt(mids.length)*1.1))),lanes=Array(L).fill(-1e9);
+  for(const n of mids.sort((a,b)=>a.x-b.x)){let k=lanes.findIndex(x=>n.x-x>=140);if(k<0){k=lanes.indexOf(Math.min(...lanes));n.x=lanes[k]+140}lanes[k]=n.x;n.lane=k}
+  const W=Math.max(W0,Math.max(0,...mids.map(n=>n.x))+150),H=Math.max(vh,140+(L-1)*78);
+  const mx0=mids.length?Math.min(...mids.map(n=>n.x)):150,mx1=mids.length?Math.max(...mids.map(n=>n.x)):W-150;
+  for(const n of nodes){if(n.id==='@out')n.x=Math.max(60,mx0-170);else if(n.id==='@in')n.x=Math.min(W-60,mx1+170)}
+  /* kaistat vuorotellen keskeltä ylös ja alas, jotta koti on keskellä */
+  const rank=k=>{const m=Math.floor((L-1)/2);return m+(k%2?Math.ceil(k/2):-k/2)};
+  for(const n of nodes){n.y=n.id[0]==='@'?H/2:H/2+(rank(n.lane)-(L-1)/2)*78}
+  const pos=Object.fromEntries(nodes.map(n=>[n.id,n])),E=new Map();
+  for(const l of ls){const a=nid(l.from,1),b=nid(l.to,0),k=a+'>'+b;let e=E.get(k);if(!e)E.set(k,e={a,b,min:Infinity,n:0,ids:[]});e.n++;e.ids.push(l.id);e.min=Math.min(e.min,+l.price||0)}
+  const edges=[...E.values()];
+  for(const e of edges){const A=pos[e.a],B=pos[e.b],dx=B.x-A.x,dy=B.y-A.y,len=Math.hypot(dx,dy)||1;e.cx=(A.x+B.x)/2-dy/len*26;e.cy=(A.y+B.y)/2+dx/len*26;
+    const d=Math.hypot(B.x-e.cx,B.y-e.cy)||1;e.ax=A.x;e.ay=A.y;e.ex=B.x-(B.x-e.cx)/d*11;e.ey=B.y-(B.y-e.cy)/d*11}
+  return {nodes,edges,pos,W,H};
 }
-const wro=new ResizeObserver(drawWeb);wro.observe(web);
+const qpt=(e,t)=>[(1-t)*(1-t)*e.ax+2*(1-t)*t*e.cx+t*t*e.ex,(1-t)*(1-t)*e.ay+2*(1-t)*t*e.cy+t*t*e.ey];
+const nlabel=(n,short)=>n.id==='@out'?'Koti':n.id==='@in'?'Paluu':(short||!PM[n.id]?.name?n.id:n.id+' '+PM[n.id].name);
+function applyView(){const vp=web.querySelector('#vp');if(vp)vp.setAttribute('transform',`translate(${VW.x.toFixed(1)},${VW.y.toFixed(1)}) scale(${VW.k.toFixed(4)})`);if(Math.abs(VW.k-lbK)>1e-4&&!lbRq)lbRq=requestAnimationFrame(()=>{lbRq=0;drawLabels()})}
+function fitView(){if(!G)return;const w=web.clientWidth,h=web.clientHeight,xs=G.nodes.map(n=>n.x),ys=G.nodes.map(n=>n.y);
+  const x0=Math.min(...xs)-50,x1=Math.max(...xs)+50,y0=Math.min(...ys)-45,y1=Math.max(...ys)+45,k=Math.min(1.2,w/(x1-x0),h/(y1-y0));
+  VW={k,x:(w-(x0+x1)*k)/2,y:(h-(y0+y1)*k)/2};applyView()}
+function drawWeb(){
+  const w=web.clientWidth,h=web.clientHeight;if(!w||!h)return;
+  const key=JSON.stringify([w,h,sel,builder,set.home,set.start,set.end,D.legs.map(l=>[l.id,l.from,l.to,l.date,l.price]),D.places.map(p=>[p.code,p.name])]);
+  if(key===web._k)return;web._k=key;
+  const prev=G;G=layoutGraph(w,h);
+  if(!G){web.innerHTML=`<text class="emp" x="${w/2}" y="${h/2}" text-anchor="middle">Kirjaa ensimmäinen yhteys, niin verkko alkaa piirtyä.</text>`;return}
+  const inR=new Set(builder);
+  for(const e of G.edges){e.h=e.ids.some(id=>inR.has(id));e.s=!!sel&&e.a===sel}
+  const es=G.edges.map(e=>`<path class="e ${e.h?'h':e.s?'s':''}" d="M${e.ax.toFixed(1)},${e.ay.toFixed(1)}Q${e.cx.toFixed(1)},${e.cy.toFixed(1)} ${e.ex.toFixed(1)},${e.ey.toFixed(1)}" marker-end="url(#${e.h?'ah':'am'})"/>`).join('');
+  const nd=G.nodes.map(n=>{const hm=n.id[0]==='@';return `<g class="n ${hm?'hm':''} ${n.id===sel?'s':''}" data-node="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(nlabel(n))}"><circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${hm?9:7}"/><circle class="hit" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="20"/></g>`}).join('');
+  web.innerHTML=`<defs><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7d8f8e"/></marker><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff5a3c"/></marker></defs><g id="vp"><g>${es}</g><g>${nd}</g><g id="lb"></g></g>`;
+  if(!touched||!prev||Math.abs(prev.W-G.W)>1||Math.abs(prev.H-G.H)>1)fitView();
+  lbK=0;applyView();
+}
+/* Tekstit: tärkeimmät ensin (valittu paikka, reitti, paikkojen nimet, halvimmat hinnat), ja vain jos niille on tilaa. */
+function drawLabels(){
+  const lb=web.querySelector('#lb');if(!lb||!G)return;lbK=VW.k;
+  const k=VW.k,fs=14/k,ps=13/k,boxes=[],out=[],short=web.clientWidth<520&&k<0.9;
+  const hit=b=>boxes.some(o=>b[0]<o[2]&&b[2]>o[0]&&b[1]<o[3]&&b[3]>o[1]);
+  for(const n of G.nodes){const r=12/k;boxes.push([n.x-r,n.y-r,n.x+r,n.y+r])}
+  const place=(txt,cands,size,cls,anchor)=>{const wd=(txt.length*size*0.56)+4/k,hh=size*1.15;
+    for(const [x,y,a] of cands){const an=a||anchor||'middle',x0=an==='start'?x:an==='end'?x-wd:x-wd/2,b=[x0,y-hh*0.8,x0+wd,y+hh*0.25];if(!hit(b)){boxes.push(b);out.push(`<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" font-size="${size.toFixed(2)}" stroke-width="${(5/k).toFixed(2)}">${esc(txt)}</text>`);return true}}return false};
+  const nodeLab=n=>{const t=nlabel(n,short),o=15/k,an=n.id==='@out'?'start':n.id==='@in'?'end':'middle',dx=an==='start'?-8/k:an==='end'?8/k:0;
+    place(t,[[n.x+dx,n.y-o,an],[n.x+dx,n.y+o+fs*0.8,an],[n.x+o,n.y+fs*0.35,'start'],[n.x-o,n.y+fs*0.35,'end']],fs,'nl')};
+  const edgeLab=e=>{const t=eur(e.min)+(e.n>1?' ('+e.n+')':'');place(t,[.5,.38,.62,.3,.7].map(tt=>{const [x,y]=qpt(e,tt);return [x,y+ps*0.35]}),ps,'pr'+(e.h?' h':''),'middle')};
+  const ordered=[...G.edges].sort((a,b)=>(b.h-a.h)||(b.s-a.s)||a.min-b.min);
+  if(sel&&G.pos[sel])nodeLab(G.pos[sel]);
+  ordered.filter(e=>e.h||e.s).forEach(edgeLab);
+  for(const n of G.nodes)if(n.id!==sel)nodeLab(n);
+  ordered.filter(e=>!e.h&&!e.s).forEach(edgeLab);
+  lb.innerHTML=out.join('');
+}
+/* Liikutus ja zoomaus: hiiri, rulla, yksi sormi siirtää, kaksi sormea zoomaa. */
+const ptrs=new Map();let pan=null;
+const zoomAt=(f,cx,cy)=>{const fk=G?Math.min(0.5,web.clientWidth/G.W,web.clientHeight/G.H):1,k=Math.min(4,Math.max(fk*0.6,VW.k*f));VW.x=cx-(cx-VW.x)*k/VW.k;VW.y=cy-(cy-VW.y)*k/VW.k;VW.k=k;touched=true;applyView()};
+const rel=e=>{const r=web.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+web.addEventListener('pointerdown',e=>{if(!G)return;ptrs.set(e.pointerId,rel(e));suppress=false;
+  if(ptrs.size===1)pan={sx:e.clientX,sy:e.clientY,x:VW.x,y:VW.y};else{const [a,b]=[...ptrs.values()];pan={d:Math.hypot(a[0]-b[0],a[1]-b[1]),k:VW.k}}});
+web.addEventListener('pointermove',e=>{if(!ptrs.has(e.pointerId)||!pan)return;ptrs.set(e.pointerId,rel(e));
+  if(ptrs.size===1&&pan.sx!==undefined){const dx=e.clientX-pan.sx,dy=e.clientY-pan.sy;if(!suppress&&Math.hypot(dx,dy)>6){suppress=true;try{web.setPointerCapture(e.pointerId)}catch(err){}}if(suppress){VW.x=pan.x+dx;VW.y=pan.y+dy;touched=true;applyView()}}
+  else if(ptrs.size===2&&pan.d){const [a,b]=[...ptrs.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(!suppress){suppress=true;for(const id of ptrs.keys())try{web.setPointerCapture(id)}catch(err){}}zoomAt(pan.k*d/pan.d/VW.k,(a[0]+b[0])/2,(a[1]+b[1])/2)}});
+const endPtr=e=>{ptrs.delete(e.pointerId);if(ptrs.size===1){const [p]=[...ptrs.values()],r=web.getBoundingClientRect();pan={sx:p[0]+r.left,sy:p[1]+r.top,x:VW.x,y:VW.y}}else if(!ptrs.size)pan=null};
+web.addEventListener('pointerup',endPtr);web.addEventListener('pointercancel',endPtr);
+web.addEventListener('wheel',e=>{if(!G)return;e.preventDefault();const [x,y]=rel(e);zoomAt(Math.exp(-e.deltaY*0.0015),x,y)},{passive:false});
+document.querySelector('.zoom').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;e.stopPropagation();const w=web.clientWidth/2,h=web.clientHeight/2;
+  if(b.dataset.z==='fit'){touched=false;fitView()}else zoomAt(b.dataset.z==='in'?1.4:1/1.4,w,h)});
+const wro=new ResizeObserver(()=>{if(!touched)drawWeb();else{const p=G;drawWeb();if(p)applyView()}});wro.observe(web);
 
 function side(){
   let h='';
@@ -215,17 +276,17 @@ function side(){
     h+=`<button class="ghost" data-from="${esc(sel)}">Kirjaa yhteys täältä</button>`}
   const oe=openEnds();
   h+='<h3>Selvitä vielä</h3><p class="mut">Paikat, joista ei ole kirjattu jatkoyhteyttä.</p>'+(oe.length?'<ul>'+oe.map(([c,d,v])=>`<li><button class="chip" data-from="${esc(c)}" data-date="${esc(d)}">${esc(pname(c))}<small>${fd(d)} alkaen${v?' · välilaskupaikka':''}</small></button></li>`).join('')+'</ul>':'<p class="mut">Kaikista paikoista on kirjattu jatkoyhteys.</p>');
-  $('#side').innerHTML=h;
+  setH($('#side'),h);
 }
 
 function legsView(){
   const fs=$('#flt'),cur=fs.value,codes=[...new Set(D.legs.flatMap(l=>[l.from,l.to]).filter(Boolean))].sort();
-  fs.innerHTML='<option value="">Kaikki yhteydet</option>'+codes.map(c=>`<option value="${esc(c)}">${esc(pname(c))}</option>`).join('');fs.value=codes.includes(cur)?cur:'';
+  setH(fs,'<option value="">Kaikki yhteydet</option>'+codes.map(c=>`<option value="${esc(c)}">${esc(pname(c))}</option>`).join(''));fs.value=codes.includes(cur)?cur:'';
   const all=[...new Set([...codes,...D.places.map(p=>p.code)])].sort();
-  $('#codes').innerHTML=all.map(c=>`<option value="${esc(c)}">${esc(PM[c]?.name||'')}</option>`).join('');
+  setH($('#codes'),all.map(c=>`<option value="${esc(c)}">${esc(PM[c]?.name||'')}</option>`).join(''));
   const f=fs.value,rows=D.legs.filter(l=>!f||l.from===f||l.to===f||code(l.via).includes(f)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.price||0)-(+b.price||0));
-  $('#legs tbody').innerHTML=rows.length?rows.map(l=>{const old=l.checked&&days(l.checked,today())>14,hist=(l.hist||[]).map(x=>eur(x.p)).join(' → ');
-    return `<tr><td>${fd(l.date)}</td><td><b>${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<br><small class="mut">${esc(l.note)}</small>`:''}</td><td>${esc(l.via)}</td><td>${esc(l.mode)} ${esc(l.co)}</td><td class="num">${eur(l.price)}${hist?`<br><small class="mut">ennen ${esc(hist)}</small>`:''}</td><td class="${old?'old':''}">${fd(l.checked)}${old?' · tarkista':''}</td><td class="act">${/^https:\/\//.test(l.url||'')?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Avaa</a>`:''}<button data-edit="${esc(l.id)}">Muokkaa</button><button data-del="legs:${esc(l.id)}">Poista</button></td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Ei vielä yhteyksiä. Kirjaa ensimmäinen yllä olevalla lomakkeella.</td></tr>';
+  setH($('#legs tbody'),rows.length?rows.map(l=>{const old=l.checked&&days(l.checked,today())>14,hist=(l.hist||[]).map(x=>eur(x.p)).join(' → ');
+    return `<tr><td>${fd(l.date)}</td><td><b>${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<br><small class="mut">${esc(l.note)}</small>`:''}</td><td>${esc(l.via)}</td><td>${esc(l.mode)} ${esc(l.co)}</td><td class="num">${eur(l.price)}${hist?`<br><small class="mut">ennen ${esc(hist)}</small>`:''}</td><td class="${old?'old':''}">${fd(l.checked)}${old?' · tarkista':''}</td><td class="act">${/^https:\/\//.test(l.url||'')?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Avaa</a>`:''}<button data-edit="${esc(l.id)}">Muokkaa</button><button data-del="legs:${esc(l.id)}">Poista</button></td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Ei vielä yhteyksiä. Kirjaa ensimmäinen yllä olevalla lomakkeella.</td></tr>');
 }
 
 function candidates(){
@@ -246,20 +307,21 @@ function buildView(){
   if(!c.closed)h+=cand.length?`<div class="row"><select id="cand" aria-label="Seuraava yhteys">${cand.map(l=>`<option value="${esc(l.id)}">${fd(l.date)} ${esc(l.from)} → ${esc(l.to)} · ${eur(l.price)}</option>`).join('')}</select><button id="addStep">Lisää reittiin</button></div>`:`<p>Ei kirjattuja jatkoyhteyksiä ${ls.length?'paikasta '+esc(pname(ls.at(-1).to))+' '+fd(ls.at(-1).date)+' tai myöhemmin':'kotoa'}.</p>`;
   else h+='<p class="okk">Reitti palaa kotiin.</p>';
   if(ls.length)h+='<div class="row"><button class="ghost" id="undo">Poista viimeinen</button><button class="ghost" id="clear">Tyhjennä</button></div><div class="row"><input id="rname" placeholder="Reitin nimi, esim. Balkan A" aria-label="Reitin nimi"><button id="saveR">Tallenna reitti</button></div>';
-  $('#build').innerHTML=h;if($('#rname'))$('#rname').value=keep;$('#sum').innerHTML=summary(c,ls.length);
+  setH($('#build'),h);if($('#rname'))$('#rname').value=keep;setH($('#sum'),summary(c,ls.length));
 }
 
 function routesView(){
   const rows=D.routes.map(r=>{const ls=(r.legs||[]).map(legById).filter(Boolean);return {r,c:cost(ls),lost:(r.legs||[]).length-ls.length}}).sort((a,b)=>a.c.total-b.c.total);
-  $('#routes tbody').innerHTML=rows.length?rows.map(({r,c,lost},i)=>`<tr class="${i===0&&rows.length>1?'best':''}"><td><b>${esc(r.name||'Nimetön')}</b>${lost?`<br><small class="warn">${lost} yhteys poistettu</small>`:''}${c.missing.length?`<br><small class="warn">hinta puuttuu: ${esc(c.missing.join(', '))}</small>`:''}</td><td class="num">${c.days}</td><td class="num">${eur(c.fl)}</td><td class="num">${eur(c.st)}</td><td class="num">${eur(c.fo)}</td><td class="num"><b>${eur(c.total)}</b></td><td class="act"><button data-open="${esc(r.id)}">Avaa</button><button data-del="routes:${esc(r.id)}">Poista</button></td></tr>`).join(''):'<tr><td colspan="7" class="mut">Tallenna reitti rakentajasta, niin voit verrata vaihtoehtoja.</td></tr>';
+  setH($('#routes tbody'),rows.length?rows.map(({r,c,lost},i)=>`<tr class="${i===0&&rows.length>1?'best':''}"><td><b>${esc(r.name||'Nimetön')}</b>${lost?`<br><small class="warn">${lost} yhteys poistettu</small>`:''}${c.missing.length?`<br><small class="warn">hinta puuttuu: ${esc(c.missing.join(', '))}</small>`:''}</td><td class="num">${c.days}</td><td class="num">${eur(c.fl)}</td><td class="num">${eur(c.st)}</td><td class="num">${eur(c.fo)}</td><td class="num"><b>${eur(c.total)}</b></td><td class="act"><button data-open="${esc(r.id)}">Avaa</button><button data-del="routes:${esc(r.id)}">Poista</button></td></tr>`).join(''):'<tr><td colspan="7" class="mut">Tallenna reitti rakentajasta, niin voit verrata vaihtoehtoja.</td></tr>');
 }
 
 function placesView(){
   const rows=[...D.places].sort((a,b)=>String(a.country||'').localeCompare(String(b.country||''))||String(a.code).localeCompare(String(b.code)));
-  $('#places tbody').innerHTML=rows.length?rows.map(p=>`<tr><td><b>${esc(p.code)}</b> ${esc(p.name)}</td><td>${esc(p.country)}</td><td class="num">${p.room!==''&&p.room!=null?eur(p.room):'–'}</td><td class="num">${p.food!==''&&p.food!=null?eur(p.food):'–'}</td><td><small>${esc(p.note)}</small></td><td class="act"><button data-pedit="${esc(p.id)}">Muokkaa</button><button data-del="places:${esc(p.id)}">Poista</button></td></tr>`).join(''):'<tr><td colspan="6" class="mut">Ei vielä paikkoja.</td></tr>';
+  setH($('#places tbody'),rows.length?rows.map(p=>`<tr><td><b>${esc(p.code)}</b> ${esc(p.name)}</td><td>${esc(p.country)}</td><td class="num">${p.room!==''&&p.room!=null?eur(p.room):'–'}</td><td class="num">${p.food!==''&&p.food!=null?eur(p.food):'–'}</td><td><small>${esc(p.note)}</small></td><td class="act"><button data-pedit="${esc(p.id)}">Muokkaa</button><button data-del="places:${esc(p.id)}">Poista</button></td></tr>`).join(''):'<tr><td colspan="6" class="mut">Ei vielä paikkoja.</td></tr>');
 }
 
-function render(){PM=Object.fromEntries(D.places.map(p=>[p.code,p]));drawWeb();side();legsView();buildView();routesView();placesView()}
+let rq=0;
+function render(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;PM=Object.fromEntries(D.places.map(p=>[p.code,p]));drawWeb();side();legsView();buildView();routesView();placesView()})}
 
 const SK=['people','perRoom','home','start','end','minDays','flightBudget','stayBudget'];
 function fillSettings(){for(const k of SK){const el=$('#st-'+k);if(document.activeElement!==el)el.value=set[k]??''}}
@@ -298,7 +360,7 @@ $('#find').addEventListener('click',()=>{
 function fromHere(c,d){fillLeg(null);$('#lf-from').value=c;if(d)$('#lf-date').value=d;$('#legsec').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('#lf-to').focus({preventScroll:true})}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-node]');if(!t)return;const d=t.dataset;
-  if(d.node!==undefined){sel=sel===d.node?null:d.node;drawWeb();side();return}
+  if(d.node!==undefined){if(suppress){suppress=false;return}sel=sel===d.node?null:d.node;drawWeb();side();return}
   if(d.from!==undefined)return fromHere(d.from,d.date);
   if(d.edit){fillLeg(legById(d.edit));$('#legsec').scrollIntoView();return}
   if(d.pedit){const p=D.places.find(x=>x.id===d.pedit);for(const k of ['code','name','country','room','food','note'])$('#pf-'+k).value=p[k]??'';$('#pf-code').focus();return}
@@ -313,6 +375,8 @@ document.addEventListener('click',async e=>{
 });
 web.addEventListener('keydown',e=>{const g=e.target.closest('[data-node]');if(g&&(e.key==='Enter'||e.key===' ')){e.preventDefault();g.dispatchEvent(new MouseEvent('click',{bubbles:true}))}});
 
+const lbl=t=>{const hd=[...t.tHead.rows[0].cells].map(c=>c.textContent);for(const r of t.tBodies[0].rows){let i=0;for(const c of r.cells){if(!c.dataset.l)c.dataset.l=hd[i]||'';i+=c.colSpan}}};
+for(const t of document.querySelectorAll('table.stack')){const mo=new MutationObserver(()=>lbl(t));mo.observe(t.tBodies[0],{childList:true});lbl(t)}
 const dstat=t=>{$('#dstat').textContent=t};
 const json=()=>JSON.stringify(snapshot(),null,1);
 const okId=v=>typeof v==='string'&&/^[A-Za-z0-9_~:@+.-]{1,100}$/.test(v)&&v!=='.'&&v!=='..';
