@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="fi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Lomareitit 2027</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
@@ -16,12 +16,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system
 .band{padding:clamp(24px,4vw,52px) max(5vw,16px)}.in{max-width:1240px;margin:0 auto}
 h1,h2,h3{font-family:"Barlow Condensed",Barlow,sans-serif;font-weight:700;line-height:1.05;text-wrap:balance;margin:0 0 .4em}
 h1{font-size:clamp(34px,5vw,52px)}h2{font-size:32px}h3{font-size:22px;margin-top:.8em}
-header{background:var(--sea);color:#f2fbfa}header p{margin:.2em 0 1em;max-width:70ch;color:#cfe7e5}
+header{background:var(--sea);color:#f2fbfa}.hd{padding-block:10px}.hd .in{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}.hd h1{font-size:clamp(26px,4vw,34px);margin:0}
+.nav{display:flex;gap:4px}.nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;min-height:44px;min-width:64px;padding:4px 10px;border-radius:8px;color:#cfe7e5;text-decoration:none;font-weight:600;font-size:13px}.nav a:hover{color:#fff}.nav a[aria-current=page]{background:rgba(255,255,255,.18);color:#fff}.nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.view:not(.on){display:none}.h2b{margin-top:1.6em}
+@media(max-width:760px){.nav{position:fixed;inset:auto 0 0 0;z-index:30;background:var(--sea);justify-content:space-around;gap:0;padding:4px 2px calc(4px + env(safe-area-inset-bottom));box-shadow:0 -2px 12px rgba(0,0,0,.18)}.nav a{flex:1;min-width:0;padding:4px 0;font-size:12px}body{padding-bottom:calc(66px + env(safe-area-inset-bottom))}}header p{margin:.2em 0 1em;max-width:70ch;color:#cfe7e5}
 .set{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 14px}
-.set label{font-size:14px;color:#cfe7e5}
+.set{margin-bottom:8px}
 label{display:block;font-size:14px;color:var(--mut)}
 input,select,textarea{font:16px Barlow,sans-serif;width:100%;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);margin-top:3px}
-header input{border-color:transparent}
 button{font:600 16px Barlow,sans-serif;min-height:44px;padding:8px 16px;border-radius:8px;border:0;background:var(--sea);color:#fff;cursor:pointer}
 button.ghost{background:transparent;color:var(--ok);border:1px solid var(--line)}
 :is(button,input,select,a):focus-visible{outline:3px solid var(--hot);outline-offset:2px}
@@ -66,30 +68,15 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 @media(max-width:900px){.top,.bld{grid-template-columns:1fr}.fig{min-height:min(65vh,520px)}}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut)}.stack td:empty{display:none}.stack td.act{text-align:start}.grid .w2{grid-column:auto}}
 </style></head><body>
-<header class="band"><div class="in">
-<h1>Lomareitit 2027</h1>
-<p>Kirjaa jokainen löytämäsi lento, juna tai bussi. Kartta näyttää, mistä pääsee eteenpäin, ja laskuri kertoo koko reissun hinnan majoituksineen.</p>
-<div class="set">
-<label>Henkilöitä<input id="st-people" type="number" min="1" inputmode="numeric"></label>
-<label>Samassa huoneessa<input id="st-perRoom" type="number" min="1" inputmode="numeric"></label>
-<label>Kotikentät<input id="st-home" placeholder="HEL, TLL"></label>
-<label>Aikaisin lähtö<input id="st-start" type="date"></label>
-<label>Viimeistään kotona<input id="st-end" type="date"></label>
-<label>Lentobudjetti €/hlö<input id="st-flightBudget" type="number" min="0" inputmode="numeric"></label>
-<label>Majoitusbudjetti €/hlö<input id="st-stayBudget" type="number" min="0" inputmode="numeric"></label>
-<label>Oletus huone €/yö<input id="st-defRoom" type="number" min="0" inputmode="numeric" placeholder="paikoille ilman hintaa"></label>
-<label>Oletus ruoka €/hlö/pv<input id="st-defFood" type="number" min="0" inputmode="numeric"></label>
-<label>Kentänvaihto €/hlö<input id="st-defXfer" type="number" min="0" inputmode="numeric" placeholder="saman kaupungin kenttien välillä"></label>
-<label>Maahantulomaksut €/hlö<input id="st-entryFees" placeholder="United Kingdom 30, Turkey 0"></label>
-</div></div></header>
+<header class="band hd"><div class="in"><h1>Lomareitit 2027</h1><nav class="nav" aria-label="Osiot"><a href="#kartta" data-v="kartta"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5" cy="12" r="2.5"/><circle cx="19" cy="5.5" r="2.5"/><circle cx="19" cy="18.5" r="2.5"/><path d="M7.3 10.9l9.4-4.3M7.3 13.1l9.4 4.3"/></svg><span>Kartta</span></a><a href="#yhteydet" data-v="yhteydet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h12M9 12h12M9 18h12"/><circle cx="4" cy="6" r="1.2"/><circle cx="4" cy="12" r="1.2"/><circle cx="4" cy="18" r="1.2"/></svg><span>Yhteydet</span></a><a href="#rakenna" data-v="rakenna"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8.5a3.5 3.5 0 0 0 0-7h-9a3.5 3.5 0 0 1 0-7H16"/></svg><span>Rakenna</span></a><a href="#haku" data-v="haku"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20.5 20.5l-4.5-4.5"/></svg><span>Haku</span></a><a href="#paikat" data-v="paikat"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-7-6.2-7-11.5a7 7 0 0 1 14 0C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg><span>Paikat</span></a><a href="#asetukset" data-v="asetukset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h9M19 6h1M4 12h3M13 12h7M4 18h11M21 18h-1"/><circle cx="16" cy="6" r="2.2"/><circle cx="10" cy="12" r="2.2"/><circle cx="18" cy="18" r="2.2"/></svg><span>Asetukset</span></a></nav></div></header>
 <p id="note" role="status"></p>
 
-<section class="band"><div class="in top">
+<section class="band view" data-view="kartta"><div class="in top">
 <div><h2>Reittiverkko</h2><p class="mut">Koti vasemmalla, paluu oikealla, paikat päivämäärän mukaan. Vedä liikuttaaksesi, nipistä tai käytä +/− zoomataksesi. Napauta paikkaa nähdäksesi yhteydet sieltä.</p><div class="fig"><svg id="web" role="img" aria-label="Kirjatut yhteydet verkkona"></svg><div class="zoom"><button type="button" data-z="in" aria-label="Lähemmäs">+</button><button type="button" data-z="out" aria-label="Kauemmas">−</button><button type="button" data-z="fit">Sovita</button></div></div><p class="legend" id="legend"><span><i style="background:var(--out)"></i>Lähtevät valitusta paikasta</span><span><i style="background:var(--inn)"></i>Saapuvat valittuun paikkaan</span><span><i style="background:var(--hot)"></i>Rakentajan reitti</span></p></div>
 <aside><form id="ryf" class="api ryf" hidden autocomplete="off"><h3>Hae lentoja (Ryanair + Wizz Air)</h3><div class="grid"><label>Kenttä<input id="ry-from" list="codes" required placeholder="TLL"></label><label>Päivästä<input id="ry-d1" type="date" required></label><label>Päivään<input id="ry-d2" type="date"></label></div><div class="row"><button>Hae</button></div></form><div id="side"></div></aside>
 </div></section>
 
-<section class="band alt cv" id="legsec"><div class="in">
+<section class="band view" data-view="yhteydet" id="legsec"><div class="in">
 <h2>Yhteydet</h2>
 <form id="lf" class="grid" autocomplete="off">
 <label>Mistä (koodi)<input id="lf-from" list="codes" required placeholder="TLL"></label>
@@ -109,22 +96,25 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <div class="scroll"><table class="stack" id="legs"><thead><tr><th>Päivä</th><th>Yhteys</th><th>Välilasku</th><th>Kulku</th><th class="num">€/hlö</th><th>Tarkistettu</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
-<section class="band cv"><div class="in">
+<section class="band view" data-view="rakenna"><div class="in">
 <h2>Reitinrakentaja</h2>
 <p class="mut">Ketjuta yhteydet kotoa kotiin. Yöt lasketaan päivämääristä, majoitus ja ruoka paikkojen hinnoista.</p>
 <div class="bld"><div id="build"></div><div class="sum alt" id="sum"></div></div>
-<h3>Halvimmat kirjatuista yhteyksistä</h3>
-<p class="mut">Käy läpi kaikki ketjut kotoa kotiin aikaikkunan sisällä ja vähimmäispituudella. Kohde on paikka, jossa vietetään vähintään yksi yö; samana päivänä jatkuva vaihto ei ole kohde.</p>
-<div class="grid srch"><label>Lomapäiviä vähintään<input id="st-minDays" type="number" min="0" inputmode="numeric"></label><label>Kohteita vähintään<input id="st-minStops" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa vähintään<input id="st-minNights" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa enintään<input id="st-maxNights" type="number" min="1" inputmode="numeric"></label><label>Kauttalentoja enintään (0 yötä)<input id="st-maxTransits" type="number" min="0" inputmode="numeric"></label><div class="row"><button id="find">Etsi halvimmat reitit</button></div></div><ul class="res" id="res"></ul>
-<h3>Halvin reissu valituilla kohteilla</h3>
-<p class="mut">Anna kohteet, niin haku kokeilee kaikki järjestykset ja päivät kotoa kotiin aikaikkunan sisällä ja laskee liput, majoituksen ja ruoan. Lentoina käytetään kirjaamiasi yhteyksiä ja sovelluksessa lisäksi Ryanairin ja Wizz Airin suoria lentoja.</p>
-<div class="grid srch"><label class="w2">Kohteet (koodit pilkulla)<input id="st-optDest" placeholder="OTP, SOF, VAR" autocomplete="off"></label><label>Öitä kohteessa vähintään<input id="st-optMin" type="number" min="0" inputmode="numeric"></label><label>Öitä kohteessa enintään<input id="st-optMax" type="number" min="1" inputmode="numeric"></label><label class="cb" id="opt-ryl" hidden><input type="checkbox" id="opt-ry" checked> Hae Ryanairin ja Wizz Airin hinnat</label><div class="row"><button id="opt-run">Etsi halvin reissu</button></div></div>
-<p id="opt-stat" class="mut" role="status"></p><ul class="res opt" id="opt-res"></ul>
 <h3>Tallennetut reitit</h3>
 <div class="scroll"><table class="stack" id="routes"><thead><tr><th>Reitti</th><th class="num">Päiviä</th><th class="num">Liput</th><th class="num">Majoitus</th><th class="num">Ruoka</th><th class="num">Yht. €/hlö</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
-<section class="band alt cv"><div class="in">
+<section class="band view" data-view="haku"><div class="in">
+<h2>Halvimmat kirjatuista yhteyksistä</h2>
+<p class="mut">Käy läpi kaikki ketjut kotoa kotiin aikaikkunan sisällä ja vähimmäispituudella. Kohde on paikka, jossa vietetään vähintään yksi yö; samana päivänä jatkuva vaihto ei ole kohde.</p>
+<div class="grid srch"><label>Lomapäiviä vähintään<input id="st-minDays" type="number" min="0" inputmode="numeric"></label><label>Kohteita vähintään<input id="st-minStops" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa vähintään<input id="st-minNights" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa enintään<input id="st-maxNights" type="number" min="1" inputmode="numeric"></label><label>Kauttalentoja enintään (0 yötä)<input id="st-maxTransits" type="number" min="0" inputmode="numeric"></label><div class="row"><button id="find">Etsi halvimmat reitit</button></div></div><ul class="res" id="res"></ul>
+<h2 class="h2b">Halvin reissu valituilla kohteilla</h2>
+<p class="mut">Anna kohteet, niin haku kokeilee kaikki järjestykset ja päivät kotoa kotiin aikaikkunan sisällä ja laskee liput, majoituksen ja ruoan. Lentoina käytetään kirjaamiasi yhteyksiä ja sovelluksessa lisäksi Ryanairin ja Wizz Airin suoria lentoja.</p>
+<div class="grid srch"><label class="w2">Kohteet (koodit pilkulla)<input id="st-optDest" placeholder="OTP, SOF, VAR" autocomplete="off"></label><label>Öitä kohteessa vähintään<input id="st-optMin" type="number" min="0" inputmode="numeric"></label><label>Öitä kohteessa enintään<input id="st-optMax" type="number" min="1" inputmode="numeric"></label><label class="cb" id="opt-ryl" hidden><input type="checkbox" id="opt-ry" checked> Hae Ryanairin ja Wizz Airin hinnat</label><div class="row"><button id="opt-run">Etsi halvin reissu</button></div></div>
+<p id="opt-stat" class="mut" role="status"></p><ul class="res opt" id="opt-res"></ul>
+</div></section>
+
+<section class="band view" data-view="paikat"><div class="in">
 <h2>Asumisen hinnat paikoittain</h2>
 <p class="mut">Huoneen hinta yöltä ja ruoka henkilöä kohden päivässä. Laskuri jakaa huoneen hinnan huonetovereiden kesken.</p>
 <form id="pf" class="grid" autocomplete="off">
@@ -140,8 +130,23 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <div class="scroll"><table class="stack" id="places"><thead><tr><th>Paikka</th><th>Maa</th><th class="num">Huone €/yö</th><th class="num">Ruoka €/hlö/pv</th><th>Muistiinpano</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
-<section class="band cv"><div class="in">
-<h2>Tietojen siirto</h2>
+<section class="band view" data-view="asetukset"><div class="in">
+<h2>Asetukset</h2>
+<p class="mut">Matkan perustiedot ja oletushinnat. Muutokset tallentuvat heti.</p>
+<div class="set">
+<label>Henkilöitä<input id="st-people" type="number" min="1" inputmode="numeric"></label>
+<label>Samassa huoneessa<input id="st-perRoom" type="number" min="1" inputmode="numeric"></label>
+<label>Kotikentät<input id="st-home" placeholder="HEL, TLL"></label>
+<label>Aikaisin lähtö<input id="st-start" type="date"></label>
+<label>Viimeistään kotona<input id="st-end" type="date"></label>
+<label>Lentobudjetti €/hlö<input id="st-flightBudget" type="number" min="0" inputmode="numeric"></label>
+<label>Majoitusbudjetti €/hlö<input id="st-stayBudget" type="number" min="0" inputmode="numeric"></label>
+<label>Oletus huone €/yö<input id="st-defRoom" type="number" min="0" inputmode="numeric" placeholder="paikoille ilman hintaa"></label>
+<label>Oletus ruoka €/hlö/pv<input id="st-defFood" type="number" min="0" inputmode="numeric"></label>
+<label>Kentänvaihto €/hlö<input id="st-defXfer" type="number" min="0" inputmode="numeric" placeholder="saman kaupungin kenttien välillä"></label>
+<label>Maahantulomaksut €/hlö<input id="st-entryFees" placeholder="United Kingdom 30, Turkey 0"></label>
+</div>
+<h2 class="h2b">Tietojen siirto</h2>
 <p class="mut">Vie kaikki yhteydet, paikat, reitit ja asetukset yhtenä JSON-tiedostona ja tuo ne toiseen laitteeseen tai verkkosovellukseen. Tuonti yhdistää tiedot: samat yhteydet ja reitit päivittyvät, ja paikat yhdistetään koodin mukaan.</p>
 <div class="row"><button id="exp" hidden>Vie tiedosto</button><button class="ghost" id="copy">Kopioi leikepöydälle</button><label class="filebtn">Tuo tiedosto<input type="file" id="impf" accept="application/json,.json,text/plain"></label></div>
 <label>Tai liitä tiedoston sisältö tähän<textarea id="impt" rows="4" placeholder='{"format":"lomareitit", …}'></textarea></label>
@@ -540,7 +545,7 @@ async function useOpt(i){
     ids.push(id);
     if(!isHome(f.to)&&!D.places.some(p=>p.code===f.to)){const nm=RY.names.get(f.to)||{};await putDoc('places',mid('p'),{code:f.to,name:nm.city||'',country:nm.country||'',room:'',food:'',note:`Lisätty ${f.src}-hausta`})}
   }
-  builder=ids;render();$('#build').scrollIntoView();
+  builder=ids;render();show('rakenna',true);
 }
 
 function side(){
@@ -676,7 +681,17 @@ $('#find').addEventListener('click',()=>{
   $('#res').dataset.r=JSON.stringify(top.map(r=>r.ids));
 });
 
-function fromHere(c,d){fillLeg(null);$('#lf-from').value=c;if(d)$('#lf-date').value=d;$('#legsec').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('#lf-to').focus({preventScroll:true})}
+/* Osiot: yksi näkyvissä kerrallaan, valinta osoitteen #-osassa ja muistissa */
+const VIEWS=['kartta','yhteydet','rakenna','haku','paikat','asetukset'];
+function show(v,push){if(!VIEWS.includes(v))v='kartta';
+  document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.dataset.view===v));
+  document.querySelectorAll('.nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
+  if(push&&location.hash!=='#'+v){try{history.pushState(null,'','#'+v)}catch(e){}}try{localStorage.setItem('lomareitit-view',v)}catch(e){}
+  window.scrollTo(0,0)}
+document.querySelector('.nav').addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a)return;e.preventDefault();show(a.dataset.v,true)});
+addEventListener('popstate',()=>show(location.hash.slice(1)));
+show(location.hash.slice(1)||(()=>{try{return localStorage.getItem('lomareitit-view')}catch(e){return null}})()||'kartta');
+function fromHere(c,d){fillLeg(null);$('#lf-from').value=c;if(d)$('#lf-date').value=d;show('yhteydet',true);$('#legsec').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('#lf-to').focus({preventScroll:true})}
 document.addEventListener('click',async e=>{
   const t=e.target.closest('button,[data-node]');if(!t)return;const d=t.dataset;
   if(d.node!==undefined){if(suppress){suppress=false;return}sel=sel===d.node?null:d.node;drawWeb();side();return}
@@ -694,8 +709,8 @@ document.addEventListener('click',async e=>{
   if(d.pedit){const p=D.places.find(x=>x.id===d.pedit);for(const k of ['code','name','country','room','food','xfer','note'])$('#pf-'+k).value=p[k]??'';$('#pf-code').focus();return}
   if(d.del){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Varmasti?';setTimeout(()=>{t.classList.remove('sure');t.textContent='Poista'},3000);return}
     const [c,id]=d.del.split(':');if(c==='legs')builder=builder.filter(x=>x!==id);await delDoc(c,id);return}
-  if(d.open){const r=D.routes.find(x=>x.id===d.open);builder=(r.legs||[]).filter(legById);render();$('#build').scrollIntoView();return}
-  if(d.take!==undefined){builder=JSON.parse($('#res').dataset.r||'[]')[+d.take]||[];render();$('#build').scrollIntoView();return}
+  if(d.open){const r=D.routes.find(x=>x.id===d.open);builder=(r.legs||[]).filter(legById);render();show('rakenna',true);return}
+  if(d.take!==undefined){builder=JSON.parse($('#res').dataset.r||'[]')[+d.take]||[];render();show('rakenna',true);return}
   if(d.step!==undefined){builder.push(d.step);render();return}
   if(t.id==='undo'){builder.pop();render();return}
   if(t.id==='clear'){builder=[];render();return}
