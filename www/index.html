@@ -80,7 +80,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 
 <section class="band"><div class="in top">
 <div><h2>Reittiverkko</h2><p class="mut">Koti vasemmalla, paluu oikealla, paikat päivämäärän mukaan. Vedä liikuttaaksesi, nipistä tai käytä +/− zoomataksesi. Napauta paikkaa nähdäksesi yhteydet sieltä.</p><div class="fig"><svg id="web" role="img" aria-label="Kirjatut yhteydet verkkona"></svg><div class="zoom"><button type="button" data-z="in" aria-label="Lähemmäs">+</button><button type="button" data-z="out" aria-label="Kauemmas">−</button><button type="button" data-z="fit">Sovita</button></div></div></div>
-<aside><form id="ryf" class="api ryf" hidden autocomplete="off"><h3>Hae Ryanair-lennot</h3><div class="grid"><label>Kenttä<input id="ry-from" list="codes" required placeholder="TLL"></label><label>Päivästä<input id="ry-d1" type="date" required></label><label>Päivään<input id="ry-d2" type="date"></label></div><div class="row"><button>Hae</button></div></form><div id="side"></div></aside>
+<aside><form id="ryf" class="api ryf" hidden autocomplete="off"><h3>Hae lentoja (Ryanair + Wizz Air)</h3><div class="grid"><label>Kenttä<input id="ry-from" list="codes" required placeholder="TLL"></label><label>Päivästä<input id="ry-d1" type="date" required></label><label>Päivään<input id="ry-d2" type="date"></label></div><div class="row"><button>Hae</button></div></form><div id="side"></div></aside>
 </div></section>
 
 <section class="band alt cv" id="legsec"><div class="in">
@@ -110,8 +110,8 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <p class="mut">Käy läpi kaikki ketjut kotoa kotiin aikaikkunan sisällä ja vähimmäispituudella. Kohde on paikka, jossa vietetään vähintään yksi yö; samana päivänä jatkuva vaihto ei ole kohde.</p>
 <div class="grid srch"><label>Lomapäiviä vähintään<input id="st-minDays" type="number" min="0" inputmode="numeric"></label><label>Kohteita vähintään<input id="st-minStops" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa vähintään<input id="st-minNights" type="number" min="1" inputmode="numeric"></label><label>Öitä yhdessä paikassa enintään<input id="st-maxNights" type="number" min="1" inputmode="numeric"></label><label>Kauttalentoja enintään (0 yötä)<input id="st-maxTransits" type="number" min="0" inputmode="numeric"></label><div class="row"><button id="find">Etsi halvimmat reitit</button></div></div><ul class="res" id="res"></ul>
 <h3>Halvin reissu valituilla kohteilla</h3>
-<p class="mut">Anna kohteet, niin haku kokeilee kaikki järjestykset ja päivät kotoa kotiin aikaikkunan sisällä ja laskee liput, majoituksen ja ruoan. Lentoina käytetään kirjaamiasi yhteyksiä ja sovelluksessa lisäksi Ryanairin suoria lentoja.</p>
-<div class="grid srch"><label class="w2">Kohteet (koodit pilkulla)<input id="st-optDest" placeholder="OTP, SOF, VAR" autocomplete="off"></label><label>Öitä kohteessa vähintään<input id="st-optMin" type="number" min="0" inputmode="numeric"></label><label>Öitä kohteessa enintään<input id="st-optMax" type="number" min="1" inputmode="numeric"></label><label class="cb" id="opt-ryl" hidden><input type="checkbox" id="opt-ry" checked> Hae Ryanairin hinnat</label><div class="row"><button id="opt-run">Etsi halvin reissu</button></div></div>
+<p class="mut">Anna kohteet, niin haku kokeilee kaikki järjestykset ja päivät kotoa kotiin aikaikkunan sisällä ja laskee liput, majoituksen ja ruoan. Lentoina käytetään kirjaamiasi yhteyksiä ja sovelluksessa lisäksi Ryanairin ja Wizz Airin suoria lentoja.</p>
+<div class="grid srch"><label class="w2">Kohteet (koodit pilkulla)<input id="st-optDest" placeholder="OTP, SOF, VAR" autocomplete="off"></label><label>Öitä kohteessa vähintään<input id="st-optMin" type="number" min="0" inputmode="numeric"></label><label>Öitä kohteessa enintään<input id="st-optMax" type="number" min="1" inputmode="numeric"></label><label class="cb" id="opt-ryl" hidden><input type="checkbox" id="opt-ry" checked> Hae Ryanairin ja Wizz Airin hinnat</label><div class="row"><button id="opt-run">Etsi halvin reissu</button></div></div>
 <p id="opt-stat" class="mut" role="status"></p><ul class="res opt" id="opt-res"></ul>
 <h3>Tallennetut reitit</h3>
 <div class="scroll"><table class="stack" id="routes"><thead><tr><th>Reitti</th><th class="num">Päiviä</th><th class="num">Liput</th><th class="num">Majoitus</th><th class="num">Ruoka</th><th class="num">Yht. €/hlö</th><th></th></tr></thead><tbody></tbody></table></div>
@@ -291,6 +291,50 @@ const addDays=(s,n)=>new Date((dnum(s)+n)*864e5).toISOString().slice(0,10);
 const firstArr=c=>D.legs.filter(l=>l.to===c&&l.date).map(l=>l.date).sort()[0]||set.start;
 async function getJSON(url){const r=await HTTP.get({url,headers:{Accept:'application/json'},connectTimeout:15000,readTimeout:20000});
   if(r.status!==200)throw new Error('palvelin vastasi '+r.status);return typeof r.data==='string'?JSON.parse(r.data):r.data}
+/* Wizz Air: reittikartta ja päiväkohtaiset hinnat. Rajapinnan versio luetaan Wizz Airin etusivulta ja
+   tallennetaan päiväksi; hinnat tulevat lähtömaan valuutassa ja muunnetaan euroiksi. */
+const WZ={ver:null,map:null,names:new Map(),tt:new Map()};
+const FX_FALLBACK={pln:4.25,huf:400,ron:5.0,gbp:0.85,nok:11.6,sek:11.2,dkk:7.46,czk:25,gel:3.0,mkd:61.5,all:100,rsd:117,bam:1.956,mdl:19.5,chf:0.94,uah:46,usd:1.08,aed:4.0,ils:4.0,sar:4.05,bgn:1.956,try:38};
+let FX=null,FXapprox=false;
+async function prefGet(k){try{const r=PREF&&await PREF.get({key:k});return r&&r.value?JSON.parse(r.value):null}catch(e){return null}}
+async function prefSet(k,v){try{PREF&&await PREF.set({key:k,value:JSON.stringify(v)})}catch(e){}}
+async function rates(){
+  if(FX)return FX;const c=await prefGet('fx-eur');if(c&&c.day===today()&&c.r){FX=c.r;return FX}
+  for(const u of['https://cdn.jsdelivr.net/npm/@fawazahmed0/currency-api@latest/v1/currencies/eur.json','https://latest.currency-api.pages.dev/v1/currencies/eur.json']){
+    try{const j=await getJSON(u);if(j&&j.eur&&typeof j.eur==='object'){FX=j.eur;await prefSet('fx-eur',{day:today(),r:FX});return FX}}catch(e){}}
+  FX=(c&&c.r)||FX_FALLBACK;FXapprox=!(c&&c.r);return FX}
+const toEur=async(a,cur)=>{cur=String(cur||'EUR').toLowerCase();if(cur==='eur')return a;const r=(await rates())[cur]||FX_FALLBACK[cur];return r?Math.round(a/r*100)/100:null};
+async function wizzVer(force){
+  if(WZ.ver&&!force)return WZ.ver;const c=!force&&await prefGet('wizz-ver');if(c&&c.day===today()&&c.v){WZ.ver=c.v;return c.v}
+  const r=await HTTP.get({url:'https://www.wizzair.com/en-gb',headers:{Accept:'text/html'},connectTimeout:15000,readTimeout:30000});
+  const m=String(r.data||'').match(/be\.wizzair\.com\/(\d+\.\d+\.\d+)\/Api/);if(!m)throw new Error('Wizz Airin rajapinnan versiota ei löytynyt');
+  WZ.ver=m[1];await prefSet('wizz-ver',{day:today(),v:WZ.ver});return WZ.ver}
+async function wizzReq(path,body){
+  for(let i=0;i<2;i++){const v=await wizzVer(i>0);const url=`https://be.wizzair.com/${v}/Api/${path}`;
+    const r=body?await HTTP.post({url,headers:{'Content-Type':'application/json',Accept:'application/json'},data:body,connectTimeout:15000,readTimeout:20000})
+               :await HTTP.get({url,headers:{Accept:'application/json'},connectTimeout:15000,readTimeout:20000});
+    if(r.status===404&&i===0)continue;
+    const d=typeof r.data==='string'?(r.data?JSON.parse(r.data):null):r.data;return {status:r.status,data:d}}}
+async function wizzMap(){
+  if(WZ.map)return WZ.map;const r=await wizzReq('asset/map?languageCode=en-gb');const cities=(r.data&&Array.isArray(r.data.cities))?r.data.cities:[];
+  /* valekentät (kaupunkien "kaikki kentät") pois; kentän nimeksi kaupunki, jotta saman kaupungin kentät yhdistyvät */
+  const real=cities.filter(c=>c&&!c.isFakeStation),known=new Set(real.map(c=>String(c.iata))),byIata=new Map(cities.map(c=>[String(c.iata),c]));WZ.map=new Map();
+  const cityName=c=>{const m=c.mac&&byIata.get(String(c.mac));const n=String((m&&m.isFakeStation?m.shortName:c.shortName)||'').replace(/\s*\(All Airports\)|\s+Any$/i,'').trim();return n||String(c.shortName||'').trim()};
+  for(const c of real){const a=String(c.iata);if(!/^[A-Z]{3}$/.test(a))continue;WZ.names.set(a,{city:cityName(c),country:String(c.countryName||'')});
+    WZ.map.set(a,new Set((Array.isArray(c.connections)?c.connections:[]).filter(x=>x&&x.isDirectFlight!==false&&known.has(String(x.iata))).map(x=>String(x.iata))))}
+  return WZ.map}
+async function wizzDays(a,b,d1,d2){
+  const k=a+b+d1+d2;if(WZ.tt.has(k))return WZ.tt.get(k);const out=[];
+  try{const r=await wizzReq('search/timetable',{flightList:[{departureStation:a,arrivalStation:b,from:d1,to:d2}],priceType:'regular',adultCount:1,childCount:0,infantCount:0});
+    for(const f of (r.data&&Array.isArray(r.data.outboundFlights))?r.data.outboundFlights:[]){
+      if(!f||f.priceType!=='price'||!f.price||!(+f.price.amount>0))continue;const day=String(f.departureDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(day))continue;
+      const p=await toEur(+f.price.amount,f.price.currencyCode);if(p==null)continue;
+      out.push({date:day,price:p,dt:String((f.departureDates||[])[0]||day+'T00:00:00')})}}catch(e){}
+  WZ.tt.set(k,out);return out}
+const wizzUrl=(a,b,d)=>`https://www.wizzair.com/en-gb/booking/select-flight/${a}/${b}/${d}/null/1/0/0/null`;
+const ryUrl=(a,b,d)=>`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${d}&isReturn=false&originIata=${a}&destinationIata=${b}`;
+const coUrl=(co,a,b,d)=>co==='Wizz Air'?wizzUrl(a,b,d):ryUrl(a,b,d);
+
 async function ryanair(code,d,dTo){
   const froms=code==='@home'?homes():[code],from=dTo?d:(d&&d>=set.start?d:set.start);
   let to=dTo?(dTo<from?from:dTo):code==='@home'?set.end:addDays(from,Math.max(1,+set.maxNights||7));if(!dTo&&to>set.end)to=set.end;
@@ -300,20 +344,29 @@ async function ryanair(code,d,dTo){
     for(const f0 of froms){if(!/^[A-Z]{3}$/.test(f0))continue;
       let j;try{j=await getJSON(`https://services-api.ryanair.com/farfnd/v4/oneWayFares?departureAirportIataCode=${f0}&outboundDepartureDateFrom=${from}&outboundDepartureDateTo=${to}&currency=EUR&market=en-gb&language=en`)}catch(e){fails++;lastErr=String(e&&e.message||e);continue}
       for(const f of Array.isArray(j&&j.fares)?j.fares:[]){const o=f.outbound||{},a=o.arrivalAirport||{};
-        items.push({from:f0,to:String(a.iataCode||'').toUpperCase(),city:String(a.city&&a.city.name||a.name||''),country:String(a.countryName||''),dt:String(o.departureDate||''),price:Math.round((+(o.price&&o.price.value)||0)*100)/100,fn:String(o.flightNumber||'')})}}
-    if(fails&&fails>=froms.length)throw new Error(lastErr);
+        items.push({co:'Ryanair',from:f0,to:String(a.iataCode||'').toUpperCase(),city:String(a.city&&a.city.name||a.name||''),country:String(a.countryName||''),dt:String(o.departureDate||''),price:Math.round((+(o.price&&o.price.value)||0)*100)/100,fn:String(o.flightNumber||'')})}}
+    /* Wizz Air: halvin päivä kuhunkin reittikartan kohteeseen */
+    let wz=0,wzErr='';
+    try{const mp=await wizzMap(),tasks=[];
+      for(const f0 of froms)for(const t of mp.get(f0)||[])tasks.push(async()=>{const ds=await wizzDays(f0,t,from,to);if(!ds.length)return;const b=ds.reduce((m,x)=>x.price<m.price?x:m);const nm=WZ.names.get(t)||{};
+        items.push({co:'Wizz Air',from:f0,to:t,city:nm.city||'',country:nm.country||'',dt:b.dt,price:b.price,fn:'Wizz Air'});wz++});
+      apiRes={...apiRes,prog:`Wizz Air: 0/${tasks.length}`};side();
+      await pool(tasks,3,(d,t)=>{apiRes={...apiRes,prog:`Wizz Air: ${d}/${t}`};const el=$('#apiprog');if(el)el.textContent=apiRes.prog})}
+    catch(e){wzErr=String(e&&e.message||e)}
+    if(fails&&fails>=froms.length&&!wz)throw new Error(lastErr+(wzErr?' / '+wzErr:''));
+    apiRes={...apiRes,prog:'',wzErr,approx:FXapprox};
     apiRes={...apiRes,loading:false,items:items.filter(x=>/^[A-Z]{3}$/.test(x.to)&&/^\d{4}-\d\d-\d\dT\d\d:\d\d/.test(x.dt)).sort((a,b)=>a.price-b.price)}}
   catch(e){apiRes={...apiRes,loading:false,err:String(e&&e.message||e)}}
   side();$('#apires')?.scrollIntoView({block:'nearest'});
 }
-const fareAdded=x=>D.legs.some(l=>l.from===x.from&&l.to===x.to&&l.date===x.dt.slice(0,10)&&l.co==='Ryanair');
+const fareAdded=x=>D.legs.some(l=>l.from===x.from&&l.to===x.to&&l.date===x.dt.slice(0,10)&&l.co===x.co);
 function apiView(){
   if(!apiRes)return '';const r=apiRes,nm=r.code==='@home'?'kotoa':'paikasta '+pname(r.code);
-  let h=`<div id="apires" class="api"><div class="ah"><h3>Ryanair ${esc(nm)}</h3><button class="ghost hide" data-apiclose="1">Sulje</button></div><p class="mut">Halvin suora lento kuhunkin kohteeseen välillä ${fd(r.from)}–${fd(r.to)} Hinnat ovat Ryanairin hakuhetken hintoja: tarkista ennen varausta.</p>`;
-  if(r.loading)h+='<p>Haetaan…</p>';
+  let h=`<div id="apires" class="api"><div class="ah"><h3>Lennot ${esc(nm)}</h3><button class="ghost hide" data-apiclose="1">Sulje</button></div><p class="mut">Ryanairin ja Wizz Airin halvin suora lento kuhunkin kohteeseen välillä ${fd(r.from)}–${fd(r.to)} Hinnat ovat hakuhetken hintoja: tarkista ennen varausta.${r.approx?' Wizz Airin hinnat on muunnettu euroiksi likimääräisillä kursseilla.':''}</p>${r.wzErr?`<p class="warn">Wizz Air -haku ei onnistunut: ${esc(r.wzErr)}</p>`:''}`;
+  if(r.loading)h+=`<p>Haetaan… <span id="apiprog">${esc(r.prog||'')}</span></p>`;
   else if(r.err)h+=`<p class="warn">Haku epäonnistui: ${esc(r.err)}. Tarkista verkkoyhteys ja yritä uudelleen.</p>`;
-  else if(!r.items.length)h+='<p>Ryanairilla ei ole tältä väliltä myynnissä olevia lentoja.</p>';
-  else h+='<ul class="fares">'+r.items.map((x,i)=>`<li><span><b>${esc(x.to)}</b> ${esc(x.city)}<small>${esc(x.country)} · ${fd(x.dt.slice(0,10))} klo ${esc(x.dt.slice(11,16))}${x.from!==r.code&&r.code==='@home'?' · '+esc(x.from):''}</small></span><b class="num">${eur(x.price)}</b>${fareAdded(x)?'<span class="mut add">Lisätty</span>':`<button class="hide add" data-addfare="${i}" aria-label="Lisää ${esc(x.to)} yhteyksiin">Lisää</button>`}</li>`).join('')+'</ul>';
+  else if(!r.items.length)h+='<p>Ryanairilla tai Wizz Airilla ei ole tältä väliltä myynnissä olevia suoria lentoja.</p>';
+  else h+='<ul class="fares">'+r.items.map((x,i)=>`<li><span><b>${esc(x.to)}</b> ${esc(x.city)}<small>${esc(x.country)} · ${fd(x.dt.slice(0,10))} klo ${esc(x.dt.slice(11,16))} · ${esc(x.co)}${x.from!==r.code&&r.code==='@home'?' · '+esc(x.from):''}</small></span><b class="num">${eur(x.price)}</b>${fareAdded(x)?'<span class="mut add">Lisätty</span>':`<button class="hide add" data-addfare="${i}" aria-label="Lisää ${esc(x.to)} yhteyksiin">Lisää</button>`}</li>`).join('')+'</ul>';
   return h+'</div>';
 }
 /* Reissun optimointi: halvin reitti kotoa kotiin valittujen kohteiden kautta.
@@ -353,6 +406,11 @@ async function optimize(){
     for(const a of codes)for(const b of codes){if(a===b||(isHome(a)&&isHome(b))||!RY.routes.get(a)?.has(b))continue;
       for(const m of monthsIn(st,en))tasks.push(async()=>{for(const f of await ryDays(a,b,m))put(a,b,f.date,{price:f.price,src:'Ryanair',from:a,to:b,dt:f.dt})})}
     await pool(tasks,3,(d,t)=>stat(`Haetaan Ryanairin hintoja ${d}/${t}…`));
+    /* Wizz Air: yksi haku koko aikaikkunalle jokaiselle reitille, joka on reittikartassa */
+    try{stat('Haetaan Wizz Airin reittejä…');const mp=await wizzMap(),wt=[];
+      for(const a of codes)for(const b of codes){if(a===b||(isHome(a)&&isHome(b))||!mp.get(a)?.has(b))continue;
+        wt.push(async()=>{for(const f of await wizzDays(a,b,st,en)){put(a,b,f.date,{price:f.price,src:'Wizz Air',from:a,to:b,dt:f.dt});if(!RY.names.has(b)&&WZ.names.has(b))RY.names.set(b,WZ.names.get(b))}})}
+      await pool(wt,3,(d,t)=>stat(`Haetaan Wizz Airin hintoja ${d}/${t}…`))}catch(e){stat('Wizz Air -haku ei onnistunut, jatketaan ilman sitä…')}
   }
   stat('Lasketaan…');await new Promise(r=>setTimeout(r,20));
   const n=dest.length,full=(1<<n)-1,p=Math.max(1,+set.people||1),rooms=Math.ceil(p/Math.max(1,+set.perRoom||1));
@@ -387,18 +445,18 @@ function renderOpt(nf,useRy,noOut=[],noIn=[],dest=[]){
   const st=$('#opt-stat');
   if(!optRes.length){const lst=(no,txt)=>{const yes=dest.filter(c=>!no.includes(c));return no.length?` ${txt}: ${yes.length?yes.join(', '):'ei mihinkään'}${yes.length?' (ei: '+no.join(', ')+')':''}.`:''};
     st.textContent=`Ei sopivaa reissua kotoa kotiin kaikkien kohteiden kautta ${fd(set.start)}–${fd(set.end)} näillä öillä${(+set.minDays||0)?' ja vähintään '+set.minDays+' päivän pituudella':''}.`+lst(noOut,'Suoria lentoja kotoa on kohteisiin')+lst(noIn,'Suoria lentoja kotiin on kohteista')+` Kokeile vähemmän kohteita, väljempiä öitä tai kirjaa puuttuva yhteys itse, esim. vaihdollinen lento.${useRy?'':' Ryanairin hinnat eivät olleet mukana.'}`;$('#opt-res').innerHTML='';return}
-  st.textContent=`${nf} kelvollista vaihtoehtoa. Halvimmat eri lähtöpäivillä:`;
+  st.textContent=`${nf} kelvollista vaihtoehtoa. Halvimmat eri lähtöpäivillä:${FXapprox?' (Wizz Airin hinnat muunnettu euroiksi likimääräisillä kursseilla)':''}`;
   $('#opt-res').innerHTML=optRes.map((r,i)=>`<li><div class="oh"><b>${eur(r.total)}/hlö</b><span class="mut">${r.days} pv · liput ${eur(r.fl)}</span><button class="ghost hide" data-optuse="${i}">Käytä tätä</button></div><ol class="tl">${r.segs.map((f,j)=>`<li><span class="d">${fd(f.date||'')}</span><span>${esc(f.from)} → ${esc(f.to)} <small class="mut">${esc(f.src)}${f.dt?' klo '+esc(f.dt.slice(11,16)):''}</small></span><b class="num">${eur(f.price)}</b></li>${r.stays[j]?`<li class="stay"><span class="d">${r.stays[j].n} ${r.stays[j].n===1?'yö':'yötä'}</span><span>${esc(pname(r.stays[j].c))}</span><span></span></li>`:''}`).join('')}</ol>${r.missing.length?`<p class="warn">Asumisen hinta puuttuu: ${esc(r.missing.join(', '))}</p>`:''}</li>`).join('');
 }
 async function useOpt(i){
   const r=optRes[i];if(!r)return;const ids=[];
   for(const f of r.segs){
     if(f.leg&&legById(f.leg)){ids.push(f.leg);continue}
-    const ex=D.legs.find(l=>l.from===f.from&&l.to===f.to&&l.date===f.date&&l.co==='Ryanair');if(ex){ids.push(ex.id);continue}
+    const ex=D.legs.find(l=>l.from===f.from&&l.to===f.to&&l.date===f.date&&l.co===f.src);if(ex){ids.push(ex.id);continue}
     const id=mid('l');
-    if(!await putDoc('legs',id,{from:f.from,to:f.to,date:f.date,price:f.price,via:'',mode:'Lento',co:'Ryanair',url:`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${f.date}&isReturn=false&originIata=${f.from}&destinationIata=${f.to}`,note:`${f.dt?'klo '+f.dt.slice(11,16)+' · ':''}Optimointi ${fd(today())}`,checked:today(),hist:[]}))return;
+    if(!await putDoc('legs',id,{from:f.from,to:f.to,date:f.date,price:f.price,via:'',mode:'Lento',co:f.src,url:coUrl(f.src,f.from,f.to,f.date),note:`${f.dt?'klo '+f.dt.slice(11,16)+' · ':''}Optimointi ${fd(today())}`,checked:today(),hist:[]}))return;
     ids.push(id);
-    if(!isHome(f.to)&&!D.places.some(p=>p.code===f.to)){const nm=RY.names.get(f.to)||{};await putDoc('places',mid('p'),{code:f.to,name:nm.city||'',country:nm.country||'',room:'',food:'',note:'Lisätty Ryanair-hausta'})}
+    if(!isHome(f.to)&&!D.places.some(p=>p.code===f.to)){const nm=RY.names.get(f.to)||{};await putDoc('places',mid('p'),{code:f.to,name:nm.city||'',country:nm.country||'',room:'',food:'',note:`Lisätty ${f.src}-hausta`})}
   }
   builder=ids;render();$('#build').scrollIntoView();
 }
@@ -408,11 +466,11 @@ function side(){
   if(sel&&sel[0]!=='@'){const p=PM[sel],outs=D.legs.filter(l=>l.from===sel).sort((a,b)=>(+a.price||0)-(+b.price||0));
     h+=`<h3>${esc(pname(sel))}</h3><p class="mut">${p&&p.room!==''&&p.room!=null?`Huone ${eur(p.room)}/yö · ruoka ${eur(p.food)}/hlö/pv`:'Asumisen hintaa ei vielä kirjattu.'}</p>`;
     h+=outs.length?'<ul class="outs">'+outs.map(l=>`<li><span>${fd(l.date)} → ${esc(pname(l.to))}</span><b class="num">${eur(l.price)}</b></li>`).join('')+'</ul>':'<p>Ei vielä yhteyksiä eteenpäin.</p>';
-    h+=`<div class="row"><button class="ghost" data-from="${esc(sel)}">Kirjaa yhteys täältä</button>${HTTP?`<button data-ry="${esc(sel)}" data-date="${esc(firstArr(sel))}">Hae Ryanair-lennot</button>`:''}</div>`}
-  else if(sel==='@out'&&HTTP)h+=`<h3>Koti</h3><div class="row"><button data-ry="@home" data-date="${esc(set.start)}">Hae Ryanair-lennot kotoa</button></div>`;
+    h+=`<div class="row"><button class="ghost" data-from="${esc(sel)}">Kirjaa yhteys täältä</button>${HTTP?`<button data-ry="${esc(sel)}" data-date="${esc(firstArr(sel))}">Hae lentoja täältä</button>`:''}</div>`}
+  else if(sel==='@out'&&HTTP)h+=`<h3>Koti</h3><div class="row"><button data-ry="@home" data-date="${esc(set.start)}">Hae lentoja kotoa</button></div>`;
   h+=apiView();
   const hid=new Set(Array.isArray(set.hiddenEnds)?set.hiddenEnds:[]),all=openEnds(),oe=all.filter(x=>!hid.has(x[0])),ho=all.filter(x=>hid.has(x[0]));
-  h+='<h3>Selvitä vielä</h3><p class="mut">Paikat, joista ei ole kirjattu jatkoyhteyttä. Piilota umpikujat, joita et aio selvittää.</p>'+(oe.length?'<ul class="ends">'+oe.map(([c,d,v])=>`<li><button class="chip" data-from="${esc(c)}" data-date="${esc(d)}">${esc(pname(c))}<small>${fd(d)} alkaen${v?' · välilaskupaikka':''}</small></button>${HTTP?`<button class="ghost hide" data-ry="${esc(c)}" data-date="${esc(d)}" aria-label="Hae Ryanair-lennot paikasta ${esc(pname(c))}">Hae</button>`:''}<button class="ghost hide" data-hide="${esc(c)}" aria-label="Piilota ${esc(pname(c))}">Piilota</button></li>`).join('')+'</ul>':`<p class="mut">${all.length?'Kaikki avoimet paikat on piilotettu.':'Kaikista paikoista on kirjattu jatkoyhteys.'}</p>`);
+  h+='<h3>Selvitä vielä</h3><p class="mut">Paikat, joista ei ole kirjattu jatkoyhteyttä. Piilota umpikujat, joita et aio selvittää.</p>'+(oe.length?'<ul class="ends">'+oe.map(([c,d,v])=>`<li><button class="chip" data-from="${esc(c)}" data-date="${esc(d)}">${esc(pname(c))}<small>${fd(d)} alkaen${v?' · välilaskupaikka':''}</small></button>${HTTP?`<button class="ghost hide" data-ry="${esc(c)}" data-date="${esc(d)}" aria-label="Hae lentoja paikasta ${esc(pname(c))}">Hae</button>`:''}<button class="ghost hide" data-hide="${esc(c)}" aria-label="Piilota ${esc(pname(c))}">Piilota</button></li>`).join('')+'</ul>':`<p class="mut">${all.length?'Kaikki avoimet paikat on piilotettu.':'Kaikista paikoista on kirjattu jatkoyhteys.'}</p>`);
   if(ho.length)h+=`<details${side.open?' open':''}><summary>Piilotetut (${ho.length})</summary><ul class="ends">${ho.map(([c,d])=>`<li><span class="chip">${esc(pname(c))}<small>${fd(d)} alkaen</small></span><button class="ghost hide" data-unhide="${esc(c)}" aria-label="Palauta ${esc(pname(c))}">Palauta</button></li>`).join('')}</ul></details>`;
   setH($('#side'),h);const dt=$('#side details');if(dt)dt.ontoggle=()=>{side.open=dt.open};
 }
@@ -529,8 +587,8 @@ document.addEventListener('click',async e=>{
   if(t.id==='opt-run'){optimize();return}
   if(d.apiclose){apiRes=null;side();return}
   if(d.addfare!==undefined&&apiRes&&apiRes.items[+d.addfare]){const x=apiRes.items[+d.addfare],date=x.dt.slice(0,10);if(fareAdded(x))return;
-    const ok=await addDoc('legs',{from:x.from,to:x.to,date,price:x.price,via:'',mode:'Lento',co:'Ryanair',url:`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${date}&isReturn=false&originIata=${x.from}&destinationIata=${x.to}`,note:`${x.fn} klo ${x.dt.slice(11,16)} · Ryanair-haku ${fd(today())}`,checked:today(),hist:[]});
-    if(ok&&!PM[x.to]&&!D.places.some(p=>p.code===x.to))await addDoc('places',{code:x.to,name:x.city,country:x.country,room:'',food:'',note:'Lisätty Ryanair-hausta'});
+    const ok=await addDoc('legs',{from:x.from,to:x.to,date,price:x.price,via:'',mode:'Lento',co:x.co,url:coUrl(x.co,x.from,x.to,date),note:`${x.co==='Ryanair'?x.fn+' ':''}klo ${x.dt.slice(11,16)} · ${x.co}-haku ${fd(today())}`,checked:today(),hist:[]});
+    if(ok&&!PM[x.to]&&!D.places.some(p=>p.code===x.to))await addDoc('places',{code:x.to,name:x.city,country:x.country,room:'',food:'',note:`Lisätty ${x.co}-hausta`});
     side();return}
   if(d.hide!==undefined||d.unhide!==undefined){const h=new Set(Array.isArray(set.hiddenEnds)?set.hiddenEnds:[]);if(d.hide!==undefined)h.add(d.hide);else h.delete(d.unhide);set={...set,hiddenEnds:[...h]};render();await saveSettings();return}
   if(d.edit){fillLeg(legById(d.edit));$('#legsec').scrollIntoView();return}
