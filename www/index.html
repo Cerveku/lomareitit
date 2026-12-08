@@ -9,7 +9,7 @@
    PICTURE: hämähäkinseitti ylimpänä: koti vasemmalla, paluu oikealla, välissä paikat päivämäärän mukaan
    COLOUR and TYPE: syvä merenvihreä kaista, valkoinen pohja, koralli halvimmille/valitulle reitille; Barlow Condensed + Barlow
    LAYOUT: kartta + "selvitä vielä" -paneeli, sitten yhteydet, reitinrakentaja laskureineen, paikkojen hinnat */
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1517);--ink:light-dark(#13201f,#e6eeed);--mut:light-dark(#5b6b6a,#93a4a3);--sea:#0b5d66;--sea2:light-dark(#e3f0ef,#123036);--sand:light-dark(#f5f1e8,#14231f);--line:light-dark(#d9dfdc,#27393b);--hot:#ff5a3c;--hot2:light-dark(#c8371b,#ff7a60);--ok:light-dark(#0b5d66,#5cc3c9)}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1517);--ink:light-dark(#13201f,#e6eeed);--mut:light-dark(#5b6b6a,#93a4a3);--sea:#0b5d66;--sea2:light-dark(#e3f0ef,#123036);--sand:light-dark(#f5f1e8,#14231f);--line:light-dark(#d9dfdc,#27393b);--hot:#ff5a3c;--hot2:light-dark(#c8371b,#ff7a60);--ok:light-dark(#0b5d66,#5cc3c9);--out:light-dark(#0f8a7e,#4fd1c5);--inn:light-dark(#7c3aed,#b794f6)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Barlow,system-ui,sans-serif;overflow-x:clip}
@@ -34,7 +34,8 @@ button.ghost{background:transparent;color:var(--ok);border:1px solid var(--line)
 #web circle.hit{fill:transparent;stroke:none}
 .zoom{position:absolute;right:10px;top:10px;display:flex;gap:6px}.zoom button{min-width:44px;padding:6px 12px;background:var(--bg);color:var(--ink);border:1px solid var(--line);font-size:18px;line-height:1}.zoom button[data-z=fit]{font-size:15px}
 #web .pr{fill:var(--mut)}#web .pr.h{fill:var(--hot2)}#web .emp{fill:var(--mut);font-weight:400}
-#web path.e{fill:none;stroke:var(--mut);stroke-width:1.5;opacity:.7}#web path.e.h{stroke:var(--hot);stroke-width:3;opacity:1}#web path.e.s{stroke:var(--ok);stroke-width:2.5;opacity:1}
+#web path.e{fill:none;stroke:var(--mut);stroke-width:1.5;opacity:.7}#web path.e.h{stroke:var(--hot);stroke-width:3;opacity:1}#web path.e.s{stroke:var(--out);stroke-width:2.5;opacity:1}#web path.e.i{stroke:var(--inn);stroke-width:2.5;opacity:1}#web .pr.s{fill:var(--out)}#web .pr.i{fill:var(--inn)}#web #as path{fill:var(--out)}#web #ai path{fill:var(--inn)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:8px 0 0;font-size:14px;color:var(--mut)}.legend i{display:inline-block;width:22px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
 #web g.n{cursor:pointer}#web circle{fill:var(--bg);stroke:var(--sea);stroke-width:3}#web g.n.s circle:not(.hit){fill:var(--sea)}#web g.n.hm circle:not(.hit){fill:var(--sea);stroke:var(--sea)}
 #side ul{list-style:none;padding:0;margin:0 0 12px}.outs li{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid var(--line)}
 .ends li{display:flex;gap:6px;align-items:stretch;margin-bottom:6px}.ends .chip{margin:0;flex:1}.ends .hide{flex:none;padding:6px 12px;font-size:14px}
@@ -79,7 +80,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <p id="note" role="status"></p>
 
 <section class="band"><div class="in top">
-<div><h2>Reittiverkko</h2><p class="mut">Koti vasemmalla, paluu oikealla, paikat päivämäärän mukaan. Vedä liikuttaaksesi, nipistä tai käytä +/− zoomataksesi. Napauta paikkaa nähdäksesi yhteydet sieltä.</p><div class="fig"><svg id="web" role="img" aria-label="Kirjatut yhteydet verkkona"></svg><div class="zoom"><button type="button" data-z="in" aria-label="Lähemmäs">+</button><button type="button" data-z="out" aria-label="Kauemmas">−</button><button type="button" data-z="fit">Sovita</button></div></div></div>
+<div><h2>Reittiverkko</h2><p class="mut">Koti vasemmalla, paluu oikealla, paikat päivämäärän mukaan. Vedä liikuttaaksesi, nipistä tai käytä +/− zoomataksesi. Napauta paikkaa nähdäksesi yhteydet sieltä.</p><div class="fig"><svg id="web" role="img" aria-label="Kirjatut yhteydet verkkona"></svg><div class="zoom"><button type="button" data-z="in" aria-label="Lähemmäs">+</button><button type="button" data-z="out" aria-label="Kauemmas">−</button><button type="button" data-z="fit">Sovita</button></div></div><p class="legend" id="legend"><span><i style="background:var(--out)"></i>Lähtevät valitusta paikasta</span><span><i style="background:var(--inn)"></i>Saapuvat valittuun paikkaan</span><span><i style="background:var(--hot)"></i>Rakentajan reitti</span></p></div>
 <aside><form id="ryf" class="api ryf" hidden autocomplete="off"><h3>Hae lentoja (Ryanair + Wizz Air)</h3><div class="grid"><label>Kenttä<input id="ry-from" list="codes" required placeholder="TLL"></label><label>Päivästä<input id="ry-d1" type="date" required></label><label>Päivään<input id="ry-d2" type="date"></label></div><div class="row"><button>Hae</button></div></form><div id="side"></div></aside>
 </div></section>
 
@@ -99,6 +100,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 </form>
 <datalist id="codes"></datalist>
 <div class="row"><label style="flex:1 1 220px">Näytä paikka<select id="flt"><option value="">Kaikki yhteydet</option></select></label></div>
+<div class="api rf" id="rf" hidden><div class="row"><button id="rf-run">Päivitä Ryanair- ja Wizz Air -hinnat</button><button class="ghost" id="rf-stop" hidden>Keskeytä</button><button class="ghost" id="rf-undo" hidden>Palauta edelliset hinnat</button></div><p class="mut" id="rf-stat" role="status">Hakee kirjattujen lentojen hinnat uudelleen, yksi haku sekunnissa. Mitään ei poisteta: vain hinta ja tarkistuspäivä päivittyvät, ja vanha hinta jää historiaan.</p></div>
 <div class="scroll"><table class="stack" id="legs"><thead><tr><th>Päivä</th><th>Yhteys</th><th>Välilasku</th><th>Kulku</th><th class="num">€/hlö</th><th>Tarkistettu</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
 
@@ -242,10 +244,10 @@ function drawWeb(){
   const prev=G;G=layoutGraph(w,h);
   if(!G){web.innerHTML=`<text class="emp" x="${w/2}" y="${h/2}" text-anchor="middle">Kirjaa ensimmäinen yhteys, niin verkko alkaa piirtyä.</text>`;return}
   const inR=new Set(builder);
-  for(const e of G.edges){e.h=e.ids.some(id=>inR.has(id));e.s=!!sel&&e.a===sel}
-  const es=G.edges.map(e=>`<path class="e ${e.h?'h':e.s?'s':''}" d="M${e.ax.toFixed(1)},${e.ay.toFixed(1)}Q${e.cx.toFixed(1)},${e.cy.toFixed(1)} ${e.ex.toFixed(1)},${e.ey.toFixed(1)}" marker-end="url(#${e.h?'ah':'am'})"/>`).join('');
+  for(const e of G.edges){e.h=e.ids.some(id=>inR.has(id));e.s=!!sel&&e.a===sel;e.i=!!sel&&e.b===sel}
+  const es=G.edges.map(e=>`<path class="e ${e.h?'h':e.s?'s':e.i?'i':''}" d="M${e.ax.toFixed(1)},${e.ay.toFixed(1)}Q${e.cx.toFixed(1)},${e.cy.toFixed(1)} ${e.ex.toFixed(1)},${e.ey.toFixed(1)}" marker-end="url(#${e.h?'ah':e.s?'as':e.i?'ai':'am'})"/>`).join('');
   const nd=G.nodes.map(n=>{const hm=n.id[0]==='@';return `<g class="n ${hm?'hm':''} ${n.id===sel?'s':''}" data-node="${esc(n.id)}" tabindex="0" role="button" aria-label="${esc(nlabel(n))}"><circle cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="${hm?9:7}"/><circle class="hit" cx="${n.x.toFixed(1)}" cy="${n.y.toFixed(1)}" r="20"/></g>`}).join('');
-  web.innerHTML=`<defs><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7d8f8e"/></marker><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff5a3c"/></marker></defs><g id="vp"><g>${es}</g><g>${nd}</g><g id="lb"></g></g>`;
+  web.innerHTML=`<defs><marker id="am" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#7d8f8e"/></marker><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z" fill="#ff5a3c"/></marker><marker id="as" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z"/></marker><marker id="ai" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0L10,5L0,10z"/></marker></defs><g id="vp"><g>${es}</g><g>${nd}</g><g id="lb"></g></g>`;
   if(!touched||!prev||Math.abs(prev.W-G.W)>1||Math.abs(prev.H-G.H)>1)fitView();
   lbK=0;applyView();
 }
@@ -259,12 +261,12 @@ function drawLabels(){
     for(const [x,y,a] of cands){const an=a||anchor||'middle',x0=an==='start'?x:an==='end'?x-wd:x-wd/2,b=[x0,y-hh*0.8,x0+wd,y+hh*0.25];if(!hit(b)){boxes.push(b);out.push(`<text class="${cls}" x="${x.toFixed(1)}" y="${y.toFixed(1)}" text-anchor="${an}" font-size="${size.toFixed(2)}" stroke-width="${(5/k).toFixed(2)}">${esc(txt)}</text>`);return true}}return false};
   const nodeLab=n=>{const t=nlabel(n,short),o=15/k,an=n.id==='@out'?'start':n.id==='@in'?'end':'middle',dx=an==='start'?-8/k:an==='end'?8/k:0;
     place(t,[[n.x+dx,n.y-o,an],[n.x+dx,n.y+o+fs*0.8,an],[n.x+o,n.y+fs*0.35,'start'],[n.x-o,n.y+fs*0.35,'end']],fs,'nl')};
-  const edgeLab=e=>{const t=eur(e.min)+(e.n>1?' ('+e.n+')':'');place(t,[.5,.38,.62,.3,.7].map(tt=>{const [x,y]=qpt(e,tt);return [x,y+ps*0.35]}),ps,'pr'+(e.h?' h':''),'middle')};
-  const ordered=[...G.edges].sort((a,b)=>(b.h-a.h)||(b.s-a.s)||a.min-b.min);
+  const edgeLab=e=>{const t=eur(e.min)+(e.n>1?' ('+e.n+')':'');place(t,[.5,.38,.62,.3,.7].map(tt=>{const [x,y]=qpt(e,tt);return [x,y+ps*0.35]}),ps,'pr'+(e.h?' h':e.s?' s':e.i?' i':''),'middle')};
+  const ordered=[...G.edges].sort((a,b)=>(b.h-a.h)||((b.s||b.i)-(a.s||a.i))||a.min-b.min);
   if(sel&&G.pos[sel])nodeLab(G.pos[sel]);
-  ordered.filter(e=>e.h||e.s).forEach(edgeLab);
+  ordered.filter(e=>e.h||e.s||e.i).forEach(edgeLab);
   for(const n of G.nodes)if(n.id!==sel)nodeLab(n);
-  ordered.filter(e=>!e.h&&!e.s).forEach(edgeLab);
+  ordered.filter(e=>!e.h&&!e.s&&!e.i).forEach(edgeLab);
   lb.innerHTML=out.join('');
 }
 /* Liikutus ja zoomaus: hiiri, rulla, yksi sormi siirtää, kaksi sormea zoomaa. */
@@ -335,6 +337,51 @@ const wizzUrl=(a,b,d)=>`https://www.wizzair.com/en-gb/booking/select-flight/${a}
 const ryUrl=(a,b,d)=>`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${d}&isReturn=false&originIata=${a}&destinationIata=${b}`;
 const coUrl=(co,a,b,d)=>co==='Wizz Air'?wizzUrl(a,b,d):ryUrl(a,b,d);
 
+/* Hintojen päivitys: hakee kirjattujen Ryanair- ja Wizz Air -yhteyksien hinnat uudelleen.
+   Turvallisuus: mitään ei poisteta; muuttuvat vain price/checked/hist ja saatavuusmerkintä. Ennen päivitystä
+   hinnat tallennetaan varmuuskopioksi. Enintään yksi pyyntö sekunnissa; kolme peräkkäistä virhettä keskeyttää. */
+let RF={running:false,stop:false};
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+async function fetchRyDay(a,b,month){const j=await getJSON(`https://services-api.ryanair.com/farfnd/v4/oneWayFares/${a}/${b}/cheapestPerDay?outboundMonthOfDate=${month}&currency=EUR`);
+  if(!j||!j.outbound||!Array.isArray(j.outbound.fares))throw new Error('outo vastaus');const m=new Map();
+  for(const f of j.outbound.fares){if(f&&!f.unavailable&&!f.soldOut&&f.price&&+f.price.value>0)m.set(String(f.day),{price:Math.round(+f.price.value*100)/100,dt:String(f.departureDate||'')})}return m}
+async function fetchWzDays(a,b,d1,d2){const r=await wizzReq('search/timetable',{flightList:[{departureStation:a,arrivalStation:b,from:d1,to:d2}],priceType:'regular',adultCount:1,childCount:0,infantCount:0});
+  if(!r||r.status!==200||!r.data||!Array.isArray(r.data.outboundFlights)){if(r&&r.status===400)return new Map();throw new Error('Wizz Air vastasi '+(r&&r.status))}
+  const m=new Map();for(const f of r.data.outboundFlights){if(!f||f.priceType!=='price'||!f.price||!(+f.price.amount>0))continue;const p=await toEur(+f.price.amount,f.price.currencyCode);if(p!=null)m.set(String(f.departureDate).slice(0,10),{price:p,dt:String((f.departureDates||[])[0]||'')})}return m}
+async function refreshPrices(){
+  const st=t=>{$('#rf-stat').textContent=t};if(RF.running)return;
+  const t0=today(),legs=D.legs.filter(l=>(l.co==='Ryanair'||l.co==='Wizz Air')&&l.date&&l.date>=t0&&/^[A-Z]{3}$/.test(l.from)&&/^[A-Z]{3}$/.test(l.to));
+  if(!legs.length){st('Ei päivitettäviä Ryanair- tai Wizz Air -yhteyksiä.');return}
+  /* ryhmittely: Ryanair reitti+kuukausi, Wizz Air reitti (koko päiväväli yhdellä haulla, enintään 31 pv) */
+  const groups=new Map();
+  for(const l of legs){const k=l.co==='Ryanair'?`R|${l.from}|${l.to}|${l.date.slice(0,7)}`:`W|${l.from}|${l.to}`;if(!groups.has(k))groups.set(k,[]);groups.get(k).push(l)}
+  const jobs=[];for(const [k,ls] of groups){if(k[0]==='W'){ls.sort((a,b)=>a.date<b.date?-1:1);let chunk=[];for(const l of ls){if(chunk.length&&days(chunk[0].date,l.date)>30){jobs.push({k,ls:chunk});chunk=[]}chunk.push(l)}if(chunk.length)jobs.push({k,ls:chunk})}else jobs.push({k,ls})}
+  await prefSet('price-backup',{at:new Date().toISOString(),legs:legs.map(l=>({id:l.id,price:l.price,checked:l.checked,hist:l.hist||[],unavail:l.unavail||''}))});
+  RF={running:true,stop:false};$('#rf-run').disabled=true;$('#rf-stop').hidden=false;$('#rf-undo').hidden=true;
+  const upd=new Map();let changed=0,cheaper=0,dearer=0,gone=0,fails=0,done=0,okN=0,lastAt=0,aborted='';
+  for(const j of jobs){
+    if(RF.stop){aborted='Keskeytit päivityksen.';break}
+    const wait=1000-(Date.now()-lastAt);if(wait>0)await sleep(wait);
+    const [co,a,b,mo]=j.k.split('|');let m;
+    try{m=co==='R'?await fetchRyDay(a,b,mo+'-01'):await fetchWzDays(a,b,j.ls[0].date,j.ls.at(-1).date);lastAt=Date.now();fails=0;okN++}
+    catch(e){lastAt=Date.now();fails++;if(fails>=3){done++;aborted='Rajapinta ei vastannut kolmesti peräkkäin, joten päivitys keskeytettiin.';break}done++;st(`Päivitetään ${done}/${jobs.length} reittiä · ${changed} hintaa muuttui`);continue}
+    for(const l of j.ls){const n=m.get(l.date);
+      if(n){const np=n.price;const o={...l,checked:t0,unavail:''};if(Math.abs(np-(+l.price||0))>=0.01){o.hist=[...(l.hist||[]),{p:+l.price,d:l.checked||''}];o.price=np;changed++;np<+l.price?cheaper++:dearer++}upd.set(l.id,o)}
+      else{upd.set(l.id,{...l,unavail:t0});gone++}}
+    done++;st(`Päivitetään ${done}/${jobs.length} reittiä · ${changed} hintaa muuttui`);
+  }
+  /* jos yli puolet näyttäisi kadonneen, rajapinta todennäköisesti vastasi väärin: saatavuusmerkintöjä ei tehdä */
+  let note='';if(gone>0&&gone>upd.size/2){for(const [id,o] of upd)if(o.unavail===t0){const l=legById(id);upd.set(id,{...l})}note=` Yli puolet lennoista puuttui vastauksista, joten saatavuusmerkintöjä ei tehty.`;gone=0}
+  if(upd.size){D.legs=D.legs.map(l=>upd.has(l.id)?upd.get(l.id):l);if(db){for(const [id,o] of upd)await putDoc('legs',id,strip(o))}else await persist();render()}
+  RF.running=false;$('#rf-run').disabled=false;$('#rf-stop').hidden=true;$('#rf-undo').hidden=false;
+  st(`${aborted?aborted+' ':''}Haettu ${okN}/${jobs.length} reittiä${done>okN?` (${done-okN} epäonnistui)`:''}: ${changed} hintaa muuttui (${cheaper} halvempi, ${dearer} kalliimpi)${gone?`, ${gone} lentoa ei enää saatavilla`:''}.${note}`);
+}
+async function undoRefresh(){
+  const b=await prefGet('price-backup');if(!b||!Array.isArray(b.legs)){$('#rf-stat').textContent='Varmuuskopiota ei löytynyt.';return}
+  const m=new Map(b.legs.map(x=>[x.id,x]));D.legs=D.legs.map(l=>m.has(l.id)?{...l,price:m.get(l.id).price,checked:m.get(l.id).checked,hist:m.get(l.id).hist,unavail:m.get(l.id).unavail}:l);
+  await persist();render();$('#rf-stat').textContent=`Palautettu hinnat ajalta ${new Date(b.at).toLocaleString('fi-FI')}.`;$('#rf-undo').hidden=true;
+}
+
 async function ryanair(code,d,dTo){
   const froms=code==='@home'?homes():[code],from=dTo?d:(d&&d>=set.start?d:set.start);
   let to=dTo?(dTo<from?from:dTo):code==='@home'?set.end:addDays(from,Math.max(1,+set.maxNights||7));if(!dTo&&to>set.end)to=set.end;
@@ -398,7 +445,7 @@ async function optimize(){
   /* hinnat: F[a][b] = Map(päivä -> halvin {price,src,leg,dt}); kotikentät yhdistetään solmuksi H */
   const N=[...dest,'H'],idx=c=>isHome(c)?dest.length:dest.indexOf(c),F=N.map(()=>N.map(()=>new Map()));
   const put=(a,b,date,o)=>{const i=idx(a),j=idx(b);if(i<0||j<0||i===j||date<st||date>en)return;const m=F[i][j],c=m.get(date);if(!c||o.price<c.price)m.set(date,{...o,date})};
-  for(const l of D.legs)if(l.date)put(l.from,l.to,l.date,{price:+l.price||0,src:'kirjattu',leg:l.id,from:l.from,to:l.to,dt:''});
+  for(const l of D.legs)if(l.date&&!l.unavail)put(l.from,l.to,l.date,{price:+l.price||0,src:'kirjattu',leg:l.id,from:l.from,to:l.to,dt:''});
   if(useRy){
     const codes=[...hs,...dest];stat('Haetaan Ryanairin reittejä…');
     await pool(codes.map(c=>()=>ryRoutes(c)),3,(d,t)=>stat(`Haetaan Ryanairin reittejä ${d}/${t}…`));
@@ -482,7 +529,7 @@ function legsView(){
   setH($('#codes'),all.map(c=>`<option value="${esc(c)}">${esc(PM[c]?.name||'')}</option>`).join(''));
   const f=fs.value,rows=D.legs.filter(l=>!f||l.from===f||l.to===f||code(l.via).includes(f)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.price||0)-(+b.price||0));
   setH($('#legs tbody'),rows.length?rows.map(l=>{const old=l.checked&&days(l.checked,today())>14,hist=(l.hist||[]).map(x=>eur(x.p)).join(' → ');
-    return `<tr><td>${fd(l.date)}</td><td><b>${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<br><small class="mut">${esc(l.note)}</small>`:''}</td><td>${esc(l.via)}</td><td>${esc(l.mode)} ${esc(l.co)}</td><td class="num">${eur(l.price)}${hist?`<br><small class="mut">ennen ${esc(hist)}</small>`:''}</td><td class="${old?'old':''}">${fd(l.checked)}${old?' · tarkista':''}</td><td class="act">${/^https:\/\//.test(l.url||'')?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Avaa</a>`:''}<button data-edit="${esc(l.id)}">Muokkaa</button><button data-del="legs:${esc(l.id)}">Poista</button></td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Ei vielä yhteyksiä. Kirjaa ensimmäinen yllä olevalla lomakkeella.</td></tr>');
+    return `<tr><td>${fd(l.date)}</td><td><b>${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<br><small class="mut">${esc(l.note)}</small>`:''}</td><td>${esc(l.via)}</td><td>${esc(l.mode)} ${esc(l.co)}</td><td class="num">${eur(l.price)}${hist?`<br><small class="mut">ennen ${esc(hist)}</small>`:''}${l.unavail?`<br><small class="warn">ei saatavilla ${fd(l.unavail)}</small>`:''}</td><td class="${old?'old':''}">${fd(l.checked)}${old?' · tarkista':''}</td><td class="act">${/^https:\/\//.test(l.url||'')?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Avaa</a>`:''}<button data-edit="${esc(l.id)}">Muokkaa</button><button data-del="legs:${esc(l.id)}">Poista</button></td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Ei vielä yhteyksiä. Kirjaa ensimmäinen yllä olevalla lomakkeella.</td></tr>');
 }
 
 function candidates(){
@@ -547,13 +594,13 @@ function findCheapest(){
   const minS=Math.max(1,+set.minStops||1),maxN=Math.max(1,+set.maxNights||99),minN=Math.min(maxN,Math.max(1,+set.minNights||1)),maxT=set.maxTransits===''||set.maxTransits==null?1:Math.max(0,+set.maxTransits),minD=+set.minDays||0,p=Math.max(1,+set.people||1),rooms=Math.ceil(p/Math.max(1,+set.perRoom||1));
   const night=c=>{const pr=priceOf(c);return (pr.r||0)*rooms/p+pr.f};
   const byCity=new Map();
-  for(const l of D.legs){if(!l.date||l.date>set.end)continue;const k=cityKey(l.from);if(!byCity.has(k))byCity.set(k,[]);byCity.get(k).push(l)}
+  for(const l of D.legs){if(!l.date||l.date>set.end||l.unavail)continue;const k=cityKey(l.from);if(!byCity.has(k))byCity.set(k,[]);byCity.get(k).push(l)}
   const heap=[],push=x=>{heap.push(x);let i=heap.length-1;while(i){const j=(i-1)>>1;if(heap[j].c<=heap[i].c)break;[heap[i],heap[j]]=[heap[j],heap[i]];i=j}};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<heap.length&&heap[a].c<heap[m].c)m=a;if(b<heap.length&&heap[b].c<heap[m].c)m=b;if(m===i)break;[heap[i],heap[m]]=[heap[m],heap[i]];i=m}}return top};
   const seen=new Map(),K=4,res=[],sig=new Set();let steps=0;
   const inChain=(n,k)=>{for(let x=n;x;x=x.prev)if(cityKey(x.leg.to)===k)return true;return false};
   const chain=n=>{const a=[];for(let x=n;x;x=x.prev)a.unshift(x.leg);return a};
-  const starts=D.legs.filter(l=>isHome(l.from)&&l.date&&l.date>=set.start&&l.date<=set.end);
+  const starts=D.legs.filter(l=>isHome(l.from)&&l.date&&!l.unavail&&l.date>=set.start&&l.date<=set.end);
   for(const l of starts)push({c:+l.price||0,leg:l,prev:null,stops:0,tr:0,depth:1,t0:l.date});
   while(heap.length&&steps<200000&&res.length<40){
     const n=pop();steps++;const at=n.leg.to,k=cityKey(at),d=n.leg.date;
@@ -628,7 +675,8 @@ $('#copy').addEventListener('click',async()=>{try{await navigator.clipboard.writ
 $('#impf').addEventListener('change',async e=>{const f=e.target.files&&e.target.files[0];if(!f)return;if(f.size>5e6){dstat('Tiedosto on liian suuri.');return}await doImport(await f.text());e.target.value=''});
 $('#impb').addEventListener('click',()=>{const t=$('#impt').value.trim();if(t)doImport(t)});
 
-if(HTTP){$('#opt-ryl').hidden=false;$('#ryf').hidden=false}
+if(HTTP){$('#opt-ryl').hidden=false;$('#ryf').hidden=false;$('#rf').hidden=false;prefGet('price-backup').then(b=>{if(b&&b.legs)$('#rf-undo').hidden=false})}
+$('#rf-run').addEventListener('click',e=>{e.stopPropagation();refreshPrices()});$('#rf-stop').addEventListener('click',e=>{e.stopPropagation();RF.stop=true;$('#rf-stat').textContent='Keskeytetään…'});$('#rf-undo').addEventListener('click',e=>{e.stopPropagation();if(!RF.running)undoRefresh()});
 $('#ryf').addEventListener('submit',e=>{e.preventDefault();const c=code($('#ry-from').value),d1=$('#ry-d1').value;if(!/^[A-Z]{3}$/.test(c)||!d1)return;ryanair(c,d1,$('#ry-d2').value||d1)});
 fillSettings();render();
 (async()=>{
