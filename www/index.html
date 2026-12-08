@@ -76,6 +76,8 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <label>Majoitusbudjetti €/hlö<input id="st-stayBudget" type="number" min="0" inputmode="numeric"></label>
 <label>Oletus huone €/yö<input id="st-defRoom" type="number" min="0" inputmode="numeric" placeholder="paikoille ilman hintaa"></label>
 <label>Oletus ruoka €/hlö/pv<input id="st-defFood" type="number" min="0" inputmode="numeric"></label>
+<label>Kentänvaihto €/hlö<input id="st-defXfer" type="number" min="0" inputmode="numeric" placeholder="saman kaupungin kenttien välillä"></label>
+<label>Maahantulomaksut €/hlö<input id="st-entryFees" placeholder="United Kingdom 30, Turkey 0"></label>
 </div></div></header>
 <p id="note" role="status"></p>
 
@@ -128,6 +130,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <label>Maa<input id="pf-country" placeholder="Romania"></label>
 <label>Huone €/yö<input id="pf-room" type="number" min="0" inputmode="decimal"></label>
 <label>Ruoka €/hlö/pv<input id="pf-food" type="number" min="0" inputmode="decimal"></label>
+<label>Kentänvaihto €/hlö<input id="pf-xfer" type="number" min="0" inputmode="decimal" placeholder="oletus asetuksista"></label>
 <label>Muistiinpano<input id="pf-note"></label>
 <div class="row"><button>Tallenna paikka</button></div>
 </form>
@@ -153,7 +156,7 @@ const days=(a,b)=>Math.round(dnum(b)-dnum(a));
 const fd=s=>{if(!s)return '';const [,m,d]=String(s).split('-');return (+d)+'.'+(+m)+'.'};
 const NF=new Intl.NumberFormat('fi-FI',{maximumFractionDigits:0}),eur=n=>NF.format(Math.round(+n||0))+' €';
 const code=s=>String(s||'').trim().toUpperCase();
-const DEF={people:2,perRoom:2,home:'HEL, TLL',start:'2027-07-09',end:'2027-08-08',minDays:14,flightBudget:400,stayBudget:600,minStops:3,maxNights:7,minNights:1,maxTransits:1,defRoom:'',defFood:'',hiddenEnds:[],optDest:'',optMin:2,optMax:5};
+const DEF={people:2,perRoom:2,home:'HEL, TLL',start:'2027-07-09',end:'2027-08-08',minDays:14,flightBudget:400,stayBudget:600,minStops:3,maxNights:7,minNights:1,maxTransits:1,defRoom:'',defFood:'',defXfer:40,entryFees:'United Kingdom 30',hiddenEnds:[],optDest:'',optMin:2,optMax:5};
 const D={legs:[],places:[],routes:[]};
 let set={...DEF},builder=[],sel=null,editLeg=null,db=null,ro=false;
 const setH=(el,h)=>{if(el._h!==h){el._h=h;el.innerHTML=h}};
@@ -166,7 +169,16 @@ const sameCity=(a,b)=>a===b||cityKey(a)===cityKey(b);
 const num=v=>v!==''&&v!=null&&!isNaN(+v);
 /* paikan huone- ja ruokahinta; puuttuva korvataan asetusten oletuksella (est=true) */
 const priceOf=c=>{const q=PM[c],hr=q&&num(q.room),hf=q&&num(q.food);return {r:hr?+q.room:num(set.defRoom)?+set.defRoom:null,f:hf?+q.food:num(set.defFood)?+set.defFood:0,est:!hr}};
+/* Kentänvaihto saman kaupungin kenttien välillä (esim. STN → LTN): paikan oma hinta, muuten asetusten oletus. */
+const xferOf=(a,b)=>{if(!a||!b||a===b)return 0;for(const c of [a,b]){const q=PM[c];if(q&&num(q.xfer))return +q.xfer}return num(set.defXfer)?+set.defXfer:0};
+/* Maahantulomaksut (viisumi, ETA) kerran matkaa kohden henkilöä kohti; maa paikkatiedoista tai lentoyhtiön reittikartasta. */
+const C_ALIAS={'iso-britannia':'united kingdom','britannia':'united kingdom','englanti':'united kingdom','england':'united kingdom','uk':'united kingdom','great britain':'united kingdom','yhdistynyt kuningaskunta':'united kingdom','turkki':'turkey','türkiye':'turkey','turkiye':'turkey','georgia':'georgia','azerbaidžan':'azerbaijan','azerbaidzan':'azerbaijan','armenia':'armenia','romania':'romania','bulgaria':'bulgaria','serbia':'serbia','albania':'albania','montenegro':'montenegro','pohjois-makedonia':'north macedonia','moldova':'moldova','ukraina':'ukraine','norja':'norway','sveitsi':'switzerland','egypti':'egypt','jordania':'jordan','israel':'israel'};
+const normCountry=n=>{const k=String(n||'').trim().toLowerCase();return C_ALIAS[k]||k};
+const countryOf=c=>normCountry((PM[c]&&PM[c].country)||(typeof RY!=='undefined'&&RY.names.get(c)||{}).country||(typeof WZ!=='undefined'&&WZ.names.get(c)||{}).country||'');
+const entryTable=()=>{const m=new Map();for(const part of String(set.entryFees||'').split(/[,;\n]+/)){const x=part.trim().match(/^(.*?)\s*(\d+(?:[.,]\d+)?)\s*€?$/);if(x&&x[1])m.set(normCountry(x[1]),+x[2].replace(',','.'))}return m};
+const entryFees=codes=>{const t=entryTable(),seen=new Set(),list=[];for(const c of codes){if(!c||isHome(c))continue;const k=countryOf(c);if(!k||seen.has(k)||!t.has(k))continue;seen.add(k);if(t.get(k)>0)list.push({country:k,fee:t.get(k)})}return {sum:list.reduce((a,x)=>a+x.fee,0),list}};
 const pname=c=>{const p=PM[c];return p&&p.name?c+' '+p.name:c};
+const cap=s=>String(s).replace(/(^|[\s-])\S/g,m=>m.toUpperCase());
 const legById=id=>D.legs.find(l=>l.id===id);
 
 async function write(fn){
@@ -188,10 +200,12 @@ const strip=o=>{const {id,...r}=o;return r};
 
 function cost(path){
   const p=Math.max(1,+set.people||1),rooms=Math.ceil(p/Math.max(1,+set.perRoom||1));let fl=0,st=0,fo=0;const miss=new Set(),stays=[];
-  path.forEach((l,i)=>{fl+=+l.price||0;const nx=path[i+1];if(!nx)return;const n=Math.max(0,days(l.date,nx.date)),pl=PM[l.to];
+  let xf=0;const xfers=[];
+  path.forEach((l,i)=>{fl+=+l.price||0;const nx=path[i+1];if(!nx)return;if(nx.from!==l.to){const v=xferOf(l.to,nx.from);xf+=v;xfers.push({a:l.to,b:nx.from,v})}const n=Math.max(0,days(l.date,nx.date)),pl=PM[l.to];
     const pr=priceOf(l.to);if(n>0&&pr.r==null)miss.add(l.to);const r=pr.r||0,f=pr.f;
     st+=n*r*rooms/p;fo+=n*f;stays.push({c:l.to,n,r})});
-  const t=fl+st+fo;return {fl,st,fo,total:t,all:t*p,days:path.length?days(path[0].date,path.at(-1).date):0,missing:[...miss],stays,closed:!!path.length&&isHome(path.at(-1).to)};
+  const en=entryFees(path.flatMap(l=>[l.from,l.to]));
+  const t=fl+st+fo+xf+en.sum;return {fl,st,fo,xf,xfers,en:en.sum,enList:en.list,total:t,all:t*p,days:path.length?days(path[0].date,path.at(-1).date):0,missing:[...miss],stays,closed:!!path.length&&isHome(path.at(-1).to)};
 }
 
 function openEnds(){
@@ -496,11 +510,11 @@ async function optimize(){
       frontier=[...next.values()];if(!frontier.length)break}
   }
   /* paras per lähtöpäivä, sitten 5 halvinta */
-  const byStart=new Map();for(const x of finals){const b=byStart.get(x.t0);if(!b||x.c<b.c)byStart.set(x.t0,x)}
+  const enOpt=entryFees(dest);const byStart=new Map();for(const x of finals){const b=byStart.get(x.t0);if(!b||x.c<b.c)byStart.set(x.t0,x)}
   optRes=[...byStart.values()].sort((a,b)=>a.c-b.c).slice(0,5).map(x=>{const segs=[x.f],stays=[];let s=x.last,k=x.k;
     while(s){stays.unshift({c:dest[s.i],n:k});segs.unshift(s.f);k=s.k;s=s.prev}
     const missing=stays.filter(y=>y.n>0&&priceOf(y.c).r==null).map(y=>y.c);
-    return {total:x.c,days:x.t2-x.t0,segs,stays,missing,fl:segs.reduce((a,f)=>a+f.price,0)}});
+    return {total:x.c+enOpt.sum,en:enOpt,days:x.t2-x.t0,segs,stays,missing,fl:segs.reduce((a,f)=>a+f.price,0)}});
   const noOut=dest.filter((c,j)=>!F[H][j].size),noIn=dest.filter((c,j)=>!F[j][H].size);
   renderOpt(finals.length,useRy,noOut,noIn,dest);
   }catch(e){stat('Haku epäonnistui: '+String(e&&e.message||e))}
@@ -511,7 +525,7 @@ function renderOpt(nf,useRy,noOut=[],noIn=[],dest=[]){
   if(!optRes.length){const lst=(no,txt)=>{const yes=dest.filter(c=>!no.includes(c));return no.length?` ${txt}: ${yes.length?yes.join(', '):'ei mihinkään'}${yes.length?' (ei: '+no.join(', ')+')':''}.`:''};
     st.textContent=(optWarn?optWarn+' ':'')+`Ei sopivaa reissua kotoa kotiin kaikkien kohteiden kautta ${fd(set.start)}–${fd(set.end)} näillä öillä${(+set.minDays||0)?' ja vähintään '+set.minDays+' päivän pituudella':''}.`+lst(noOut,'Suoria lentoja kotoa on kohteisiin')+lst(noIn,'Suoria lentoja kotiin on kohteista')+` Kokeile vähemmän kohteita, väljempiä öitä tai kirjaa puuttuva yhteys itse, esim. vaihdollinen lento.${useRy?'':' Ryanairin hinnat eivät olleet mukana.'}`;$('#opt-res').innerHTML='';return}
   st.textContent=`${optWarn?optWarn+' ':''}${nf} kelvollista vaihtoehtoa. Halvimmat eri lähtöpäivillä:${FXapprox?' (Wizz Airin hinnat muunnettu euroiksi likimääräisillä kursseilla)':''}`;
-  $('#opt-res').innerHTML=optRes.map((r,i)=>`<li><div class="oh"><b>${eur(r.total)}/hlö</b><span class="mut">${r.days} pv · liput ${eur(r.fl)}</span><button class="ghost hide" data-optuse="${i}">Käytä tätä</button></div><ol class="tl">${r.segs.map((f,j)=>`<li><span class="d">${fd(f.date||'')}</span><span>${esc(f.from)} → ${esc(f.to)} <small class="mut">${esc(f.src)}${f.dt?' klo '+esc(f.dt.slice(11,16)):''}</small></span><b class="num">${eur(f.price)}</b></li>${r.stays[j]?`<li class="stay"><span class="d">${r.stays[j].n} ${r.stays[j].n===1?'yö':'yötä'}</span><span>${esc(pname(r.stays[j].c))}</span><span></span></li>`:''}`).join('')}</ol>${r.missing.length?`<p class="warn">Asumisen hinta puuttuu: ${esc(r.missing.join(', '))}</p>`:''}</li>`).join('');
+  $('#opt-res').innerHTML=optRes.map((r,i)=>`<li><div class="oh"><b>${eur(r.total)}/hlö</b><span class="mut">${r.days} pv · liput ${eur(r.fl)}${r.en&&r.en.sum?' · maahantulo '+eur(r.en.sum):''}</span><button class="ghost hide" data-optuse="${i}">Käytä tätä</button></div><ol class="tl">${r.segs.map((f,j)=>`<li><span class="d">${fd(f.date||'')}</span><span>${esc(f.from)} → ${esc(f.to)} <small class="mut">${esc(f.src)}${f.dt?' klo '+esc(f.dt.slice(11,16)):''}</small></span><b class="num">${eur(f.price)}</b></li>${r.stays[j]?`<li class="stay"><span class="d">${r.stays[j].n} ${r.stays[j].n===1?'yö':'yötä'}</span><span>${esc(pname(r.stays[j].c))}</span><span></span></li>`:''}`).join('')}</ol>${r.missing.length?`<p class="warn">Asumisen hinta puuttuu: ${esc(r.missing.join(', '))}</p>`:''}</li>`).join('');
 }
 async function useOpt(i){
   const r=optRes[i];if(!r)return;const ids=[];
@@ -558,7 +572,7 @@ function candidates(){
 function summary(c,n){
   const p=Math.max(1,+set.people||1);if(!n)return '<p class="big">0 €</p><p class="mut">per henkilö</p>';
   const bar=(lab,v,b)=>`<div class="bar"><div class="bl"><span>${lab}</span><span class="num">${eur(v)}${b?' / '+eur(b):''}</span></div>${b?`<div class="bt"><i class="${v>b?'over':''}" style="width:${Math.min(100,v/b*100).toFixed(1)}%"></i></div>`:''}</div>`;
-  return `<p class="big">${eur(c.total)}</p><p class="mut">per henkilö · ${p} hlö yhteensä ${eur(c.all)} · ${c.days} päivää</p>${bar('Liput',c.fl,+set.flightBudget)}${bar('Majoitus',c.st,+set.stayBudget)}${bar('Ruoka',c.fo,0)}${c.missing.length?`<p class="warn">Asumisen hinta puuttuu: ${esc(c.missing.join(', '))}</p>`:''}${c.closed?'':'<p class="mut">Reitti ei vielä palaa kotiin.</p>'}`;
+  return `<p class="big">${eur(c.total)}</p><p class="mut">per henkilö · ${p} hlö yhteensä ${eur(c.all)} · ${c.days} päivää</p>${bar('Liput',c.fl,+set.flightBudget)}${bar('Majoitus',c.st,+set.stayBudget)}${bar('Ruoka',c.fo,0)}${c.xf?bar('Kentänvaihdot ('+c.xfers.map(x=>x.a+' ⇢ '+x.b).join(', ')+')',c.xf,0):''}${c.en?bar('Maahantulo ('+c.enList.map(x=>cap(x.country)).join(', ')+')',c.en,0):''}${c.missing.length?`<p class="warn">Asumisen hinta puuttuu: ${esc(c.missing.join(', '))}</p>`:''}${c.closed?'':'<p class="mut">Reitti ei vielä palaa kotiin.</p>'}`;
 }
 function buildView(){
   const keep=$('#rname')?.value||'',ls=builder.map(legById).filter(Boolean),c=cost(ls);let h='';
@@ -578,13 +592,13 @@ function routesView(){
 
 function placesView(){
   const rows=[...D.places].sort((a,b)=>String(a.country||'').localeCompare(String(b.country||''))||String(a.code).localeCompare(String(b.code)));
-  setH($('#places tbody'),rows.length?rows.map(p=>`<tr><td><b>${esc(p.code)}</b> ${esc(p.name)}</td><td>${esc(p.country)}</td><td class="num">${p.room!==''&&p.room!=null?eur(p.room):'–'}</td><td class="num">${p.food!==''&&p.food!=null?eur(p.food):'–'}</td><td><small>${esc(p.note)}</small></td><td class="act"><button data-pedit="${esc(p.id)}">Muokkaa</button><button data-del="places:${esc(p.id)}">Poista</button></td></tr>`).join(''):'<tr><td colspan="6" class="mut">Ei vielä paikkoja.</td></tr>');
+  setH($('#places tbody'),rows.length?rows.map(p=>`<tr><td><b>${esc(p.code)}</b> ${esc(p.name)}</td><td>${esc(p.country)}</td><td class="num">${p.room!==''&&p.room!=null?eur(p.room):'–'}</td><td class="num">${p.food!==''&&p.food!=null?eur(p.food):'–'}</td><td><small>${num(p.xfer)?'kentänvaihto '+eur(p.xfer)+(p.note?' · ':''):''}${esc(p.note)}</small></td><td class="act"><button data-pedit="${esc(p.id)}">Muokkaa</button><button data-del="places:${esc(p.id)}">Poista</button></td></tr>`).join(''):'<tr><td colspan="6" class="mut">Ei vielä paikkoja.</td></tr>');
 }
 
 let rq=0;
 function render(){if(!rq)rq=requestAnimationFrame(()=>{rq=0;PM=Object.fromEntries(D.places.map(p=>[p.code,p]));drawWeb();side();legsView();buildView();routesView();placesView()})}
 
-const SK=['people','perRoom','home','start','end','minDays','flightBudget','stayBudget','minStops','maxNights','minNights','maxTransits','optDest','optMin','optMax','defRoom','defFood'];
+const SK=['people','perRoom','home','start','end','minDays','flightBudget','stayBudget','minStops','maxNights','minNights','maxTransits','optDest','optMin','optMax','defRoom','defFood','defXfer','entryFees'];
 function fillSettings(){for(const k of SK){const el=$('#st-'+k);if(document.activeElement!==el)el.value=set[k]??''}}
 for(const k of SK)$('#st-'+k).addEventListener('change',async e=>{const v=e.target.value;set={...set,[k]:e.target.type==='number'?(v===''?'':+v):v};render();await saveSettings()});
 
@@ -600,7 +614,7 @@ $('#lf-cancel').addEventListener('click',()=>fillLeg(null));
 $('#flt').addEventListener('change',legsView);
 
 $('#pf').addEventListener('submit',async e=>{e.preventDefault();
-  const o={code:code($('#pf-code').value),name:$('#pf-name').value.trim(),country:$('#pf-country').value.trim(),room:$('#pf-room').value===''?'':+$('#pf-room').value,food:$('#pf-food').value===''?'':+$('#pf-food').value,note:$('#pf-note').value.trim()};
+  const o={code:code($('#pf-code').value),name:$('#pf-name').value.trim(),country:$('#pf-country').value.trim(),room:$('#pf-room').value===''?'':+$('#pf-room').value,food:$('#pf-food').value===''?'':+$('#pf-food').value,xfer:$('#pf-xfer').value===''?'':+$('#pf-xfer').value,note:$('#pf-note').value.trim()};
   if(!o.code)return;const ex=D.places.find(p=>p.code===o.code);
   if(await(ex?putDoc('places',ex.id,o):addDoc('places',o)))$('#pf').reset();
 });
@@ -615,7 +629,7 @@ function findCheapest(){
   for(const l of D.legs){if(!l.date||l.date>set.end||l.unavail)continue;const k=cityKey(l.from);if(!byCity.has(k))byCity.set(k,[]);byCity.get(k).push(l)}
   const heap=[],push=x=>{heap.push(x);let i=heap.length-1;while(i){const j=(i-1)>>1;if(heap[j].c<=heap[i].c)break;[heap[i],heap[j]]=[heap[j],heap[i]];i=j}};
   const pop=()=>{const top=heap[0],last=heap.pop();if(heap.length){heap[0]=last;let i=0;for(;;){const a=2*i+1,b=a+1;let m=i;if(a<heap.length&&heap[a].c<heap[m].c)m=a;if(b<heap.length&&heap[b].c<heap[m].c)m=b;if(m===i)break;[heap[i],heap[m]]=[heap[m],heap[i]];i=m}}return top};
-  const seen=new Map(),K=4,res=[],sig=new Set();let steps=0;
+  const seen=new Map(),K=4,res=[],sig=new Set(),ET=entryTable();let steps=0;
   const inChain=(n,k)=>{for(let x=n;x;x=x.prev)if(cityKey(x.leg.to)===k)return true;return false};
   const chain=n=>{const a=[];for(let x=n;x;x=x.prev)a.unshift(x.leg);return a};
   const starts=D.legs.filter(l=>isHome(l.from)&&l.date&&!l.unavail&&l.date>=set.start&&l.date<=set.end);
@@ -626,7 +640,9 @@ function findCheapest(){
     if(n.depth>=12)continue;
     for(const m of byCity.get(k)||[]){
       if(m.date<d)continue;const nights=days(d,m.date);if(nights>maxN||(nights>0&&nights<minN))continue;const tr=n.tr+(nights===0?1:0);if(tr>maxT)continue;
-      const c=n.c+nights*night(at)+(+m.price||0),stops=n.stops+(nights>0?1:0);
+      let c=n.c+nights*night(at)+(+m.price||0)+xferOf(at,m.from);
+      if(ET.size){const k3=countryOf(m.to);if(ET.has(k3)&&!isHome(m.to)){let had=false;for(let x=n;x;x=x.prev)if(countryOf(x.leg.to)===k3){had=true;break}if(!had)c+=ET.get(k3)}}
+      const stops=n.stops+(nights>0?1:0);
       if(isHome(m.to)){if(stops>=minS&&days(n.t0,m.date)>=minD){const legs=[...chain(n),m],s=legs.map(l=>l.id).join();if(!sig.has(s)){sig.add(s);res.push(legs)}}continue}
       const k2=cityKey(m.to);if(k2===k||inChain(n,k2))continue;
       push({c,leg:m,prev:n,stops,tr,depth:n.depth+1,t0:n.t0});
@@ -636,7 +652,7 @@ function findCheapest(){
 }
 $('#find').addEventListener('click',()=>{
   const {res:top,starts,minS,maxN,minN,maxT}=findCheapest();
-  const path=ls=>{let s=esc(ls[0].from);ls.forEach((l,i)=>{if(i&&l.from!==ls[i-1].to)s+=` <span class="mut">⇢ ${esc(l.from)}</span>`;s+=' → '+esc(l.to)});return s};
+  const path=ls=>{let s=esc(ls[0].from);ls.forEach((l,i)=>{if(i&&l.from!==ls[i-1].to)s+=` <span class="mut">⇢ ${esc(l.from)} (kentänvaihto ${eur(xferOf(ls[i-1].to,l.from))})</span>`;s+=' → '+esc(l.to)});return s};
   $('#res').innerHTML=top.length?top.map((r,i)=>`<li><span><b>${eur(r.c.total)}/hlö</b> · ${r.c.days} pv · ${(k=>k+(k===1?' kohde':' kohdetta'))(r.c.stays.filter(x=>x.n>0).length)}${(t=>t?` · ${t} kauttalento${t>1?'a':''}`:'')(r.c.stays.filter(x=>x.n===0).length)} · ${path(r.legs)}${r.c.missing.length?` <small class="warn">hinta puuttuu: ${esc(r.c.missing.join(', '))}</small>`:''}</span><button class="ghost" data-take="${i}">Avaa rakentajaan</button></li>`).join('')
     :`<li class="mut">${starts?`Kirjatuista yhteyksistä ei synny vähintään ${esc(set.minDays)} päivän reittiä kotoa kotiin, jossa on vähintään ${minS} kohdetta, ${minN===maxN?minN:minN+'–'+maxN} yötä kussakin ja enintään ${maxT} kauttalentoa.`:'Kotoa lähteviä yhteyksiä ei ole kirjattu aikaikkunaan.'} Hae lisää lentoja (esim. kotoa tai kentältä, johon pääset) tai löysennä ehtoja.</li>`;
   $('#res').dataset.r=JSON.stringify(top.map(r=>r.ids));
@@ -657,7 +673,7 @@ document.addEventListener('click',async e=>{
     side();return}
   if(d.hide!==undefined||d.unhide!==undefined){const h=new Set(Array.isArray(set.hiddenEnds)?set.hiddenEnds:[]);if(d.hide!==undefined)h.add(d.hide);else h.delete(d.unhide);set={...set,hiddenEnds:[...h]};render();await saveSettings();return}
   if(d.edit){fillLeg(legById(d.edit));$('#legsec').scrollIntoView();return}
-  if(d.pedit){const p=D.places.find(x=>x.id===d.pedit);for(const k of ['code','name','country','room','food','note'])$('#pf-'+k).value=p[k]??'';$('#pf-code').focus();return}
+  if(d.pedit){const p=D.places.find(x=>x.id===d.pedit);for(const k of ['code','name','country','room','food','xfer','note'])$('#pf-'+k).value=p[k]??'';$('#pf-code').focus();return}
   if(d.del){if(!t.classList.contains('sure')){t.classList.add('sure');t.textContent='Varmasti?';setTimeout(()=>{t.classList.remove('sure');t.textContent='Poista'},3000);return}
     const [c,id]=d.del.split(':');if(c==='legs')builder=builder.filter(x=>x!==id);await delDoc(c,id);return}
   if(d.open){const r=D.routes.find(x=>x.id===d.open);builder=(r.legs||[]).filter(legById);render();$('#build').scrollIntoView();return}
