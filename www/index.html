@@ -91,7 +91,7 @@ td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old
 <div class="row"><button id="lf-save">Lisää yhteys</button><button type="button" class="ghost" id="lf-cancel" hidden>Peru muokkaus</button></div>
 </form>
 <datalist id="codes"></datalist>
-<div class="row"><label style="flex:1 1 220px">Näytä paikka<select id="flt"><option value="">Kaikki yhteydet</option></select></label></div>
+<div class="row"><label style="flex:1 1 220px">Näytä yhteydet<select id="flt"><option value="">Piilota yhteydet</option></select></label></div>
 <div class="api rf" id="rf" hidden><div class="row"><button id="rf-run">Päivitä Ryanair- ja Wizz Air -hinnat</button><button class="ghost" id="rf-stop" hidden>Keskeytä</button><button class="ghost" id="rf-undo" hidden>Palauta edelliset hinnat</button></div><p class="mut" id="rf-stat" role="status">Hakee kirjattujen lentojen hinnat uudelleen, yksi haku sekunnissa. Mitään ei poisteta: vain hinta ja tarkistuspäivä päivittyvät, ja vanha hinta jää historiaan.</p></div>
 <div class="scroll"><table class="stack" id="legs"><thead><tr><th>Päivä</th><th>Yhteys</th><th>Välilasku</th><th>Kulku</th><th class="num">€/hlö</th><th>Tarkistettu</th><th></th></tr></thead><tbody></tbody></table></div>
 </div></section>
@@ -564,12 +564,12 @@ function side(){
 
 function legsView(){
   const fs=$('#flt'),cur=fs.value,codes=[...new Set(D.legs.flatMap(l=>[l.from,l.to]).filter(Boolean))].sort();
-  setH(fs,'<option value="">Kaikki yhteydet</option>'+codes.map(c=>`<option value="${esc(c)}">${esc(pname(c))}</option>`).join(''));fs.value=codes.includes(cur)?cur:'';
+  setH(fs,'<option value="">Piilota yhteydet</option><option value="*">Näytä kaikki ('+D.legs.length+')</option>'+codes.map(c=>`<option value="${esc(c)}">${esc(pname(c))}</option>`).join(''));fs.value=cur==='*'||codes.includes(cur)?cur:'';
   const all=[...new Set([...codes,...D.places.map(p=>p.code)])].sort();
   setH($('#codes'),all.map(c=>`<option value="${esc(c)}">${esc(PM[c]?.name||'')}</option>`).join(''));
-  const f=fs.value,rows=D.legs.filter(l=>!f||l.from===f||l.to===f||code(l.via).includes(f)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.price||0)-(+b.price||0));
+  const f=fs.value,rows=!f?[]:D.legs.filter(l=>f==='*'||l.from===f||l.to===f||code(l.via).includes(f)).sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.price||0)-(+b.price||0));
   setH($('#legs tbody'),rows.length?rows.map(l=>{const old=l.checked&&days(l.checked,today())>14,hist=(l.hist||[]).map(x=>eur(x.p)).join(' → ');
-    return `<tr><td>${fd(l.date)}</td><td><b>${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<br><small class="mut">${esc(l.note)}</small>`:''}</td><td>${esc(l.via)}</td><td>${esc(l.mode)} ${esc(l.co)}</td><td class="num">${eur(l.price)}${hist?`<br><small class="mut">ennen ${esc(hist)}</small>`:''}${l.unavail?`<br><small class="warn">ei saatavilla ${fd(l.unavail)}</small>`:''}</td><td class="${old?'old':''}">${fd(l.checked)}${old?' · tarkista':''}</td><td class="act">${/^https:\/\//.test(l.url||'')?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Avaa</a>`:''}<button data-edit="${esc(l.id)}">Muokkaa</button><button data-del="legs:${esc(l.id)}">Poista</button></td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Ei vielä yhteyksiä. Kirjaa ensimmäinen yllä olevalla lomakkeella.</td></tr>');
+    return `<tr><td>${fd(l.date)}</td><td><b>${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<br><small class="mut">${esc(l.note)}</small>`:''}</td><td>${esc(l.via)}</td><td>${esc(l.mode)} ${esc(l.co)}</td><td class="num">${eur(l.price)}${hist?`<br><small class="mut">ennen ${esc(hist)}</small>`:''}${l.unavail?`<br><small class="warn">ei saatavilla ${fd(l.unavail)}</small>`:''}</td><td class="${old?'old':''}">${fd(l.checked)}${old?' · tarkista':''}</td><td class="act">${/^https:\/\//.test(l.url||'')?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Avaa</a>`:''}<button data-edit="${esc(l.id)}">Muokkaa</button><button data-del="legs:${esc(l.id)}">Poista</button></td></tr>`}).join(''):(f||!D.legs.length?'<tr><td colspan="7" class="mut">Ei vielä yhteyksiä. Kirjaa ensimmäinen yllä olevalla lomakkeella.</td></tr>':`<tr><td colspan="7" class="mut">${D.legs.length} yhteyttä kirjattu. Valitse yltä Näytä kaikki tai paikka.</td></tr>`));
 }
 
 /* Montako kirjattua yhteyttä yhteyden jälkeen tarvitaan vielä kotiin (aikajärjestyksessä, viimeistään paluupäivänä).
@@ -602,7 +602,8 @@ function buildView(){
   if(!ls.length)h+='<p class="mut">Valitse ensimmäinen yhteys kotoa. Sen jälkeen listassa näkyvät vain yhteydet, jotka jatkavat reittiä samana päivänä tai myöhemmin.</p>';
   else h+='<ol class="tl">'+ls.map((l,i)=>{const s=c.stays[i];return `<li><span class="d">${fd(l.date)}</span><span>${esc(l.from)} → ${esc(l.to)} <small class="mut">${esc(l.mode)}${l.via?' via '+esc(l.via):''}</small></span><b class="num">${eur(l.price)}</b></li>`+(s?`<li class="stay"><span class="d">${s.n} ${s.n===1?'yö':'yötä'}</span><span>${esc(pname(s.c))}</span><span class="num">${s.r?eur(s.r)+'/yö':(s.n?'hinta puuttuu':'')}</span></li>`:'')}).join('')+'</ol>';
   const cand=candidates().sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.price||0)-(+b.price||0));
-  if(!c.closed){const hh=homeHops();h+=cand.length?`<p class="mut">Valitse seuraava yhteys. Pallot kertovat, montako kirjattua lentoa yhteyden jälkeen tarvitaan vielä kotiin.</p><ul class="cands">${cand.map(l=>`<li><button data-step="${esc(l.id)}"><span>${fd(l.date)} ${esc(l.from)} → ${esc(pname(l.to))}${l.co?` <small class="mut">${esc(l.co)}</small>`:''}</span><b class="num">${eur(l.price)}</b>${hopsView(hh.get(l.id))}</button></li>`).join('')}</ul>`:`<p>Ei kirjattuja jatkoyhteyksiä ${ls.length?'paikasta '+esc(pname(ls.at(-1).to))+' '+fd(ls.at(-1).date)+' tai myöhemmin':'kotoa'}.</p>`}
+  if(!c.closed){const hh=homeHops(),hop=n=>n===0?'⌂ kotiin':(n===undefined||!isFinite(n))?'ei paluuta kotiin':'●'.repeat(Math.min(n,6))+' '+(n===1?'suora kotiin':n+' lentoa kotiin');
+    h+=cand.length?`<div class="row"><select id="cand" aria-label="Seuraava yhteys"><option value="">Valitse seuraava yhteys (${cand.length})…</option>${cand.map(l=>`<option value="${esc(l.id)}">${fd(l.date)} ${esc(l.from)} → ${esc(pname(l.to))} · ${eur(l.price)} · ${hop(hh.get(l.id))}</option>`).join('')}</select><button id="addStep">Lisää reittiin</button></div><p class="mut"><small>● = montako kirjattua lentoa yhteyden jälkeen tarvitaan vielä kotiin.</small></p>`:`<p>Ei kirjattuja jatkoyhteyksiä ${ls.length?'paikasta '+esc(pname(ls.at(-1).to))+' '+fd(ls.at(-1).date)+' tai myöhemmin':'kotoa'}.</p>`}
   else h+='<p class="okk">Reitti palaa kotiin.</p>';
   if(ls.length)h+='<div class="row"><button class="ghost" id="undo">Poista viimeinen</button><button class="ghost" id="clear">Tyhjennä</button></div><div class="row"><input id="rname" placeholder="Reitin nimi, esim. Balkan A" aria-label="Reitin nimi"><button id="saveR">Tallenna reitti</button></div>';
   setH($('#build'),h);if($('#rname'))$('#rname').value=keep;setH($('#sum'),summary(c,ls.length));
@@ -686,10 +687,16 @@ const VIEWS=['kartta','yhteydet','rakenna','haku','paikat','asetukset'];
 function show(v,push){if(!VIEWS.includes(v))v='kartta';
   document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.dataset.view===v));
   document.querySelectorAll('.nav a').forEach(a=>a.dataset.v===v?a.setAttribute('aria-current','page'):a.removeAttribute('aria-current'));
-  if(push&&location.hash!=='#'+v){try{history.pushState(null,'','#'+v)}catch(e){}}try{localStorage.setItem('lomareitit-view',v)}catch(e){}
+  if(push&&location.hash!=='#'+v){try{history.pushState(null,'','#'+v);navDepth++}catch(e){}}try{localStorage.setItem('lomareitit-view',v)}catch(e){}
   window.scrollTo(0,0)}
 document.querySelector('.nav').addEventListener('click',e=>{const a=e.target.closest('a[data-v]');if(!a)return;e.preventDefault();show(a.dataset.v,true)});
-addEventListener('popstate',()=>show(location.hash.slice(1)));
+let navDepth=0;addEventListener('popstate',()=>{if(navDepth>0)navDepth--;show(location.hash.slice(1))});
+/* Androidin takaisin-painike: edelliseen osioon, sitten Karttaan, vasta Kartasta ulos sovelluksesta */
+{const APP=CAP&&CAP.Plugins&&CAP.Plugins.App;if(APP&&APP.addListener)APP.addListener('backButton',()=>{
+  if(navDepth>0){history.back();return}
+  const cur=document.querySelector('.view.on')?.dataset.view;
+  if(cur&&cur!=='kartta'){try{history.replaceState(null,'','#kartta')}catch(e){}show('kartta');return}
+  APP.exitApp()})}
 show(location.hash.slice(1)||(()=>{try{return localStorage.getItem('lomareitit-view')}catch(e){return null}})()||'kartta');
 function fromHere(c,d){fillLeg(null);$('#lf-from').value=c;if(d)$('#lf-date').value=d;show('yhteydet',true);$('#legsec').scrollIntoView({behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('#lf-to').focus({preventScroll:true})}
 document.addEventListener('click',async e=>{
@@ -711,7 +718,7 @@ document.addEventListener('click',async e=>{
     const [c,id]=d.del.split(':');if(c==='legs')builder=builder.filter(x=>x!==id);await delDoc(c,id);return}
   if(d.open){const r=D.routes.find(x=>x.id===d.open);builder=(r.legs||[]).filter(legById);render();show('rakenna',true);return}
   if(d.take!==undefined){builder=JSON.parse($('#res').dataset.r||'[]')[+d.take]||[];render();show('rakenna',true);return}
-  if(d.step!==undefined){builder.push(d.step);render();return}
+  if(t.id==='addStep'){const v=$('#cand').value;if(v){builder.push(v);render()}else $('#cand').focus();return}
   if(t.id==='undo'){builder.pop();render();return}
   if(t.id==='clear'){builder=[];render();return}
   if(t.id==='saveR'){const name=$('#rname').value.trim()||'Reitti '+(D.routes.length+1);if(await addDoc('routes',{name,legs:[...builder],saved:today()}))$('#rname').value='';return}
