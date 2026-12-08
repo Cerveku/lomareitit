@@ -52,6 +52,9 @@ td.act{white-space:nowrap;text-align:right}td.act button,td.act a{min-height:36p
 td.act button.sure{background:var(--hot);color:#fff;border-color:var(--hot)}.old{color:var(--hot2)}tr.best td{background:var(--sand)}
 .alt{background:var(--sand)}
 .bld{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:28px}
+.cands{list-style:none;padding:0;margin:0 0 10px;max-height:420px;overflow-y:auto;border-top:1px solid var(--line)}
+.cands button{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 10px;width:100%;text-align:left;background:transparent;color:var(--ink);border:0;border-bottom:1px solid var(--line);border-radius:0;padding:8px 4px;font-weight:400}
+.cands button:hover,.cands button:focus-visible{background:var(--sea2)}.cands .hops{grid-column:1/-1;font-size:13px;color:var(--mut)}.cands .dots{color:var(--sea);letter-spacing:2px;font-size:15px;margin-right:6px}
 .tl{list-style:none;padding:0;margin:0}.tl li{display:grid;grid-template-columns:5.5em minmax(0,1fr) auto;gap:10px;padding:8px 0;border-bottom:1px solid var(--line)}
 .tl .d{font-weight:600;white-space:nowrap}.tl .stay{color:var(--mut);padding-left:12px;border-left:3px solid var(--hot)}
 .sum{background:var(--bg);border-radius:14px;padding:20px}.big{font:700 clamp(40px,6vw,60px)/1 "Barlow Condensed",sans-serif;margin:0;color:var(--hot2)}
@@ -564,6 +567,21 @@ function legsView(){
     return `<tr><td>${fd(l.date)}</td><td><b>${esc(l.from)} → ${esc(l.to)}</b>${l.note?`<br><small class="mut">${esc(l.note)}</small>`:''}</td><td>${esc(l.via)}</td><td>${esc(l.mode)} ${esc(l.co)}</td><td class="num">${eur(l.price)}${hist?`<br><small class="mut">ennen ${esc(hist)}</small>`:''}${l.unavail?`<br><small class="warn">ei saatavilla ${fd(l.unavail)}</small>`:''}</td><td class="${old?'old':''}">${fd(l.checked)}${old?' · tarkista':''}</td><td class="act">${/^https:\/\//.test(l.url||'')?`<a href="${esc(l.url)}" target="_blank" rel="noopener">Avaa</a>`:''}<button data-edit="${esc(l.id)}">Muokkaa</button><button data-del="legs:${esc(l.id)}">Poista</button></td></tr>`}).join(''):'<tr><td colspan="7" class="mut">Ei vielä yhteyksiä. Kirjaa ensimmäinen yllä olevalla lomakkeella.</td></tr>');
 }
 
+/* Montako kirjattua yhteyttä yhteyden jälkeen tarvitaan vielä kotiin (aikajärjestyksessä, viimeistään paluupäivänä).
+   0 = yhteys menee kotiin, Infinity = kirjatuista yhteyksistä ei pääse kotiin. */
+function homeHops(){
+  const ok=D.legs.filter(l=>l.date&&!l.unavail&&l.date<=set.end),h=new Map(),by=new Map();
+  for(const l of ok){h.set(l.id,isHome(l.to)?0:Infinity);const k=cityKey(l.from);if(!by.has(k))by.set(k,[]);by.get(k).push(l)}
+  for(let round=0;round<8;round++){let ch=false;
+    for(const l of ok){if(isHome(l.to))continue;let b=h.get(l.id);
+      for(const m of by.get(cityKey(l.to))||[])if(m.id!==l.id&&m.date>=l.date){const v=h.get(m.id)+1;if(v<b)b=v}
+      if(b<h.get(l.id)){h.set(l.id,b);ch=true}}
+    if(!ch)break}
+  return h}
+function hopsView(n){
+  if(n===0)return '<span class="hops">⌂ kotiin</span>';
+  if(n===undefined||!isFinite(n))return '<span class="hops">ei kirjattua paluuta kotiin</span>';
+  return `<span class="hops"><span class="dots" aria-hidden="true">${'●'.repeat(Math.min(n,6))}</span>${n===1?'suora lento kotiin':n+' lentoa kotiin'}</span>`}
 function candidates(){
   if(!builder.length)return D.legs.filter(l=>isHome(l.from)&&l.date);
   const last=legById(builder.at(-1));if(!last)return [];
@@ -579,7 +597,7 @@ function buildView(){
   if(!ls.length)h+='<p class="mut">Valitse ensimmäinen yhteys kotoa. Sen jälkeen listassa näkyvät vain yhteydet, jotka jatkavat reittiä samana päivänä tai myöhemmin.</p>';
   else h+='<ol class="tl">'+ls.map((l,i)=>{const s=c.stays[i];return `<li><span class="d">${fd(l.date)}</span><span>${esc(l.from)} → ${esc(l.to)} <small class="mut">${esc(l.mode)}${l.via?' via '+esc(l.via):''}</small></span><b class="num">${eur(l.price)}</b></li>`+(s?`<li class="stay"><span class="d">${s.n} ${s.n===1?'yö':'yötä'}</span><span>${esc(pname(s.c))}</span><span class="num">${s.r?eur(s.r)+'/yö':(s.n?'hinta puuttuu':'')}</span></li>`:'')}).join('')+'</ol>';
   const cand=candidates().sort((a,b)=>String(a.date).localeCompare(String(b.date))||(+a.price||0)-(+b.price||0));
-  if(!c.closed)h+=cand.length?`<div class="row"><select id="cand" aria-label="Seuraava yhteys">${cand.map(l=>`<option value="${esc(l.id)}">${fd(l.date)} ${esc(l.from)} → ${esc(l.to)} · ${eur(l.price)}</option>`).join('')}</select><button id="addStep">Lisää reittiin</button></div>`:`<p>Ei kirjattuja jatkoyhteyksiä ${ls.length?'paikasta '+esc(pname(ls.at(-1).to))+' '+fd(ls.at(-1).date)+' tai myöhemmin':'kotoa'}.</p>`;
+  if(!c.closed){const hh=homeHops();h+=cand.length?`<p class="mut">Valitse seuraava yhteys. Pallot kertovat, montako kirjattua lentoa yhteyden jälkeen tarvitaan vielä kotiin.</p><ul class="cands">${cand.map(l=>`<li><button data-step="${esc(l.id)}"><span>${fd(l.date)} ${esc(l.from)} → ${esc(pname(l.to))}${l.co?` <small class="mut">${esc(l.co)}</small>`:''}</span><b class="num">${eur(l.price)}</b>${hopsView(hh.get(l.id))}</button></li>`).join('')}</ul>`:`<p>Ei kirjattuja jatkoyhteyksiä ${ls.length?'paikasta '+esc(pname(ls.at(-1).to))+' '+fd(ls.at(-1).date)+' tai myöhemmin':'kotoa'}.</p>`}
   else h+='<p class="okk">Reitti palaa kotiin.</p>';
   if(ls.length)h+='<div class="row"><button class="ghost" id="undo">Poista viimeinen</button><button class="ghost" id="clear">Tyhjennä</button></div><div class="row"><input id="rname" placeholder="Reitin nimi, esim. Balkan A" aria-label="Reitin nimi"><button id="saveR">Tallenna reitti</button></div>';
   setH($('#build'),h);if($('#rname'))$('#rname').value=keep;setH($('#sum'),summary(c,ls.length));
@@ -678,7 +696,7 @@ document.addEventListener('click',async e=>{
     const [c,id]=d.del.split(':');if(c==='legs')builder=builder.filter(x=>x!==id);await delDoc(c,id);return}
   if(d.open){const r=D.routes.find(x=>x.id===d.open);builder=(r.legs||[]).filter(legById);render();$('#build').scrollIntoView();return}
   if(d.take!==undefined){builder=JSON.parse($('#res').dataset.r||'[]')[+d.take]||[];render();$('#build').scrollIntoView();return}
-  if(t.id==='addStep'){const v=$('#cand').value;if(v){builder.push(v);render()}return}
+  if(d.step!==undefined){builder.push(d.step);render();return}
   if(t.id==='undo'){builder.pop();render();return}
   if(t.id==='clear'){builder=[];render();return}
   if(t.id==='saveR'){const name=$('#rname').value.trim()||'Reitti '+(D.routes.length+1);if(await addDoc('routes',{name,legs:[...builder],saved:today()}))$('#rname').value='';return}
