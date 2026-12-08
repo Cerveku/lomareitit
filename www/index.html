@@ -291,11 +291,18 @@ const HTTP=CAP&&CAP.Plugins&&CAP.Plugins.CapacitorHttp;
 let apiRes=null;
 const addDays=(s,n)=>new Date((dnum(s)+n)*864e5).toISOString().slice(0,10);
 const firstArr=c=>D.legs.filter(l=>l.to===c&&l.date).map(l=>l.date).sort()[0]||set.start;
-async function getJSON(url){const r=await HTTP.get({url,headers:{Accept:'application/json'},connectTimeout:15000,readTimeout:20000});
+/* Tahti: Ryanairille pyyntöjen alkuun vähintään 250 ms väli; Wizz Airin pyynnöt jonossa yksi kerrallaan,
+   ja seuraava alkaa vasta sekunti edellisen päättymisen jälkeen. Muuten Wizz Airin robottisuoja torjuu haut. */
+const RL={},WQ={p:Promise.resolve(),last:0};
+async function rate(key,gap){const t=Math.max(Date.now(),RL[key]||0);RL[key]=t+gap;const w=t-Date.now();if(w>0)await new Promise(r=>setTimeout(r,w))}
+function wizzQueue(fn){const run=WQ.p.then(async()=>{const w=1000-(Date.now()-WQ.last);if(w>0)await new Promise(r=>setTimeout(r,w));try{return await fn()}finally{WQ.last=Date.now()}});WQ.p=run.catch(()=>{});return run}
+const WZ_BLOCK_MSG='Wizz Air torjui haun, todennäköisesti liian monen haun takia lyhyessä ajassa. Ryanairin tulokset näkyvät. Yritä Wizz Airia uudelleen muutaman minuutin päästä.';
+function wizzBlocked(){const e=new Error(WZ_BLOCK_MSG);e.blocked=true;return e}
+async function getJSON(url){if(/ryanair\.com/.test(url))await rate('ry',250);const r=await HTTP.get({url,headers:{Accept:'application/json'},connectTimeout:15000,readTimeout:20000});
   if(r.status!==200)throw new Error('palvelin vastasi '+r.status);return typeof r.data==='string'?JSON.parse(r.data):r.data}
 /* Wizz Air: reittikartta ja päiväkohtaiset hinnat. Rajapinnan versio luetaan Wizz Airin etusivulta ja
    tallennetaan päiväksi; hinnat tulevat lähtömaan valuutassa ja muunnetaan euroiksi. */
-const WZ={ver:null,map:null,names:new Map(),tt:new Map()};
+const WZ={ver:null,map:null,names:new Map(),tt:new Map(),blockedUntil:0};
 const FX_FALLBACK={pln:4.25,huf:400,ron:5.0,gbp:0.85,nok:11.6,sek:11.2,dkk:7.46,czk:25,gel:3.0,mkd:61.5,all:100,rsd:117,bam:1.956,mdl:19.5,chf:0.94,uah:46,usd:1.08,aed:4.0,ils:4.0,sar:4.05,bgn:1.956,try:38};
 let FX=null,FXapprox=false;
 async function prefGet(k){try{const r=PREF&&await PREF.get({key:k});return r&&r.value?JSON.parse(r.value):null}catch(e){return null}}
@@ -312,11 +319,18 @@ async function wizzVer(force){
   const m=String(r.data||'').match(/be\.wizzair\.com\/(\d+\.\d+\.\d+)\/Api/);if(!m)throw new Error('Wizz Airin rajapinnan versiota ei löytynyt');
   WZ.ver=m[1];await prefSet('wizz-ver',{day:today(),v:WZ.ver});return WZ.ver}
 async function wizzReq(path,body){
-  for(let i=0;i<2;i++){const v=await wizzVer(i>0);const url=`https://be.wizzair.com/${v}/Api/${path}`;
-    const r=body?await HTTP.post({url,headers:{'Content-Type':'application/json',Accept:'application/json'},data:body,connectTimeout:15000,readTimeout:20000})
-               :await HTTP.get({url,headers:{Accept:'application/json'},connectTimeout:15000,readTimeout:20000});
-    if(r.status===404&&i===0)continue;
-    const d=typeof r.data==='string'?(r.data?JSON.parse(r.data):null):r.data;return {status:r.status,data:d}}}
+  /* torjunnan jälkeen ei kysytä hetkeen ollenkaan, jotta esto ei pitkity */
+  if(WZ.blockedUntil>Date.now())throw wizzBlocked();
+  return wizzQueue(async()=>{
+    if(WZ.blockedUntil>Date.now())throw wizzBlocked();
+    for(let i=0;i<2;i++){const v=await wizzVer(i>0);const url=`https://be.wizzair.com/${v}/Api/${path}`;
+      const r=body?await HTTP.post({url,headers:{'Content-Type':'application/json',Accept:'application/json'},data:body,connectTimeout:15000,readTimeout:20000})
+                 :await HTTP.get({url,headers:{Accept:'application/json'},connectTimeout:15000,readTimeout:20000});
+      if(r.status===404&&i===0)continue;
+      let d=r.data;if(typeof d==='string'){try{d=d?JSON.parse(d):null}catch(e){d=undefined}}
+      /* 403/429 tai JSONin tilalle tullut HTML-sivu = robottisuoja */
+      if(r.status===403||r.status===429||(r.status===200&&(d===undefined||d===null||typeof d!=='object'))){WZ.blockedUntil=Date.now()+3*60e3;throw wizzBlocked()}
+      return {status:r.status,data:d}}})}
 async function wizzMap(){
   if(WZ.map)return WZ.map;const r=await wizzReq('asset/map?languageCode=en-gb');const cities=(r.data&&Array.isArray(r.data.cities))?r.data.cities:[];
   /* valekentät (kaupunkien "kaikki kentät") pois; kentän nimeksi kaupunki, jotta saman kaupungin kentät yhdistyvät */
@@ -326,12 +340,15 @@ async function wizzMap(){
     WZ.map.set(a,new Set((Array.isArray(c.connections)?c.connections:[]).filter(x=>x&&x.isDirectFlight!==false&&known.has(String(x.iata))).map(x=>String(x.iata))))}
   return WZ.map}
 async function wizzDays(a,b,d1,d2){
+  /* virhe heitetään eteenpäin eikä tallenneta välimuistiin: vain onnistunut (tai 400 = ei reittiä) muistetaan */
   const k=a+b+d1+d2;if(WZ.tt.has(k))return WZ.tt.get(k);const out=[];
-  try{const r=await wizzReq('search/timetable',{flightList:[{departureStation:a,arrivalStation:b,from:d1,to:d2}],priceType:'regular',adultCount:1,childCount:0,infantCount:0});
-    for(const f of (r.data&&Array.isArray(r.data.outboundFlights))?r.data.outboundFlights:[]){
-      if(!f||f.priceType!=='price'||!f.price||!(+f.price.amount>0))continue;const day=String(f.departureDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(day))continue;
-      const p=await toEur(+f.price.amount,f.price.currencyCode);if(p==null)continue;
-      out.push({date:day,price:p,dt:String((f.departureDates||[])[0]||day+'T00:00:00')})}}catch(e){}
+  const r=await wizzReq('search/timetable',{flightList:[{departureStation:a,arrivalStation:b,from:d1,to:d2}],priceType:'regular',adultCount:1,childCount:0,infantCount:0});
+  if(r.status===400){WZ.tt.set(k,out);return out}
+  if(r.status!==200||!r.data||!Array.isArray(r.data.outboundFlights))throw new Error('Wizz Air vastasi '+r.status);
+  for(const f of r.data.outboundFlights){
+    if(!f||f.priceType!=='price'||!f.price||!(+f.price.amount>0))continue;const day=String(f.departureDate||'').slice(0,10);if(!/^\d{4}-\d\d-\d\d$/.test(day))continue;
+    const p=await toEur(+f.price.amount,f.price.currencyCode);if(p==null)continue;
+    out.push({date:day,price:p,dt:String((f.departureDates||[])[0]||day+'T00:00:00')})}
   WZ.tt.set(k,out);return out}
 const wizzUrl=(a,b,d)=>`https://www.wizzair.com/en-gb/booking/select-flight/${a}/${b}/${d}/null/1/0/0/null`;
 const ryUrl=(a,b,d)=>`https://www.ryanair.com/gb/en/trip/flights/select?adults=1&dateOut=${d}&isReturn=false&originIata=${a}&destinationIata=${b}`;
@@ -364,7 +381,7 @@ async function refreshPrices(){
     const wait=1000-(Date.now()-lastAt);if(wait>0)await sleep(wait);
     const [co,a,b,mo]=j.k.split('|');let m;
     try{m=co==='R'?await fetchRyDay(a,b,mo+'-01'):await fetchWzDays(a,b,j.ls[0].date,j.ls.at(-1).date);lastAt=Date.now();fails=0;okN++}
-    catch(e){lastAt=Date.now();fails++;if(fails>=3){done++;aborted='Rajapinta ei vastannut kolmesti peräkkäin, joten päivitys keskeytettiin.';break}done++;st(`Päivitetään ${done}/${jobs.length} reittiä · ${changed} hintaa muuttui`);continue}
+    catch(e){lastAt=Date.now();fails++;if(e&&e.blocked){done++;aborted=WZ_BLOCK_MSG.replace('Ryanairin tulokset näkyvät. Yritä Wizz Airia','Päivitys keskeytettiin, eikä mitään poistettu. Yritä')+' Jo päivitetyt hinnat tallennettiin.';break}if(fails>=3){done++;aborted='Rajapinta ei vastannut kolmesti peräkkäin, joten päivitys keskeytettiin.';break}done++;st(`Päivitetään ${done}/${jobs.length} reittiä · ${changed} hintaa muuttui`);continue}
     for(const l of j.ls){const n=m.get(l.date);
       if(n){const np=n.price;const o={...l,checked:t0,unavail:''};if(Math.abs(np-(+l.price||0))>=0.01){o.hist=[...(l.hist||[]),{p:+l.price,d:l.checked||''}];o.price=np;changed++;np<+l.price?cheaper++:dearer++}upd.set(l.id,o)}
       else{upd.set(l.id,{...l,unavail:t0});gone++}}
@@ -393,12 +410,13 @@ async function ryanair(code,d,dTo){
       for(const f of Array.isArray(j&&j.fares)?j.fares:[]){const o=f.outbound||{},a=o.arrivalAirport||{};
         items.push({co:'Ryanair',from:f0,to:String(a.iataCode||'').toUpperCase(),city:String(a.city&&a.city.name||a.name||''),country:String(a.countryName||''),dt:String(o.departureDate||''),price:Math.round((+(o.price&&o.price.value)||0)*100)/100,fn:String(o.flightNumber||'')})}}
     /* Wizz Air: halvin päivä kuhunkin reittikartan kohteeseen */
-    let wz=0,wzErr='';
+    let wz=0,wzErr='',wzFail=0;
     try{const mp=await wizzMap(),tasks=[];
-      for(const f0 of froms)for(const t of mp.get(f0)||[])tasks.push(async()=>{const ds=await wizzDays(f0,t,from,to);if(!ds.length)return;const b=ds.reduce((m,x)=>x.price<m.price?x:m);const nm=WZ.names.get(t)||{};
+      for(const f0 of froms)for(const t of mp.get(f0)||[])tasks.push(async()=>{let ds;try{ds=await wizzDays(f0,t,from,to)}catch(e){if(e.blocked)throw e;wzFail++;return}if(!ds.length)return;const b=ds.reduce((m,x)=>x.price<m.price?x:m);const nm=WZ.names.get(t)||{};
         items.push({co:'Wizz Air',from:f0,to:t,city:nm.city||'',country:nm.country||'',dt:b.dt,price:b.price,fn:'Wizz Air'});wz++});
       apiRes={...apiRes,prog:`Wizz Air: 0/${tasks.length}`};side();
-      await pool(tasks,3,(d,t)=>{apiRes={...apiRes,prog:`Wizz Air: ${d}/${t}`};const el=$('#apiprog');if(el)el.textContent=apiRes.prog})}
+      await pool(tasks,1,(d,t)=>{apiRes={...apiRes,prog:`Wizz Air: ${d}/${t}`};const el=$('#apiprog');if(el)el.textContent=apiRes.prog});
+      if(wzFail)wzErr=`${wzFail}/${tasks.length} Wizz Air -reitin haku epäonnistui (verkkovirhe), ne puuttuvat listasta.`}
     catch(e){wzErr=String(e&&e.message||e)}
     if(fails&&fails>=froms.length&&!wz)throw new Error(lastErr+(wzErr?' / '+wzErr:''));
     apiRes={...apiRes,prog:'',wzErr,approx:FXapprox};
@@ -424,15 +442,15 @@ const monthsIn=(a,b)=>{const out=[];let [y,m]=a.split('-').map(Number);const [y2
 async function ryRoutes(a){
   if(RY.routes.has(a))return RY.routes.get(a);let s=new Set();
   try{const j=await getJSON(`https://www.ryanair.com/api/views/locate/searchWidget/routes/en/airport/${a}`);
-    for(const r of Array.isArray(j)?j:[]){const x=r&&r.arrivalAirport;if(!x||!/^[A-Z]{3}$/.test(String(x.code)))continue;s.add(x.code);if(!RY.names.has(x.code))RY.names.set(x.code,{city:String(x.city&&x.city.name||x.name||''),country:String(x.country&&x.country.name||'')})}}catch(e){s=new Set()}
+    for(const r of Array.isArray(j)?j:[]){const x=r&&r.arrivalAirport;if(!x||!/^[A-Z]{3}$/.test(String(x.code)))continue;s.add(x.code);if(!RY.names.has(x.code))RY.names.set(x.code,{city:String(x.city&&x.city.name||x.name||''),country:String(x.country&&x.country.name||'')})}}catch(e){return new Set()}
   RY.routes.set(a,s);return s}
 async function ryDays(a,b,month){
   const k=a+b+month;if(RY.days.has(k))return RY.days.get(k);const out=[];
   try{const j=await getJSON(`https://services-api.ryanair.com/farfnd/v4/oneWayFares/${a}/${b}/cheapestPerDay?outboundMonthOfDate=${month}&currency=EUR`);
-    for(const f of (j&&j.outbound&&Array.isArray(j.outbound.fares))?j.outbound.fares:[]){if(!f||f.unavailable||f.soldOut||!f.price||!/^\d{4}-\d\d-\d\d$/.test(String(f.day)))continue;out.push({date:f.day,price:Math.round(+f.price.value*100)/100,dt:String(f.departureDate||'')})}}catch(e){}
+    for(const f of (j&&j.outbound&&Array.isArray(j.outbound.fares))?j.outbound.fares:[]){if(!f||f.unavailable||f.soldOut||!f.price||!/^\d{4}-\d\d-\d\d$/.test(String(f.day)))continue;out.push({date:f.day,price:Math.round(+f.price.value*100)/100,dt:String(f.departureDate||'')})}}catch(e){return out}
   RY.days.set(k,out);return out}
 async function pool(tasks,n,onDone){let i=0,done=0;const run=async()=>{while(i<tasks.length){const t=tasks[i++];await t();onDone(++done,tasks.length)}};await Promise.all(Array.from({length:n},run))}
-let optRes=[];
+let optRes=[],optWarn='';
 async function optimize(){
   const stat=t=>{$('#opt-stat').textContent=t};
   const dest=[...new Set(String(set.optDest||'').split(/[\s,;]+/).map(code).filter(c=>/^[A-Z0-9]{2,5}$/.test(c)&&!isHome(c)))];
@@ -441,7 +459,7 @@ async function optimize(){
   const mn=Math.max(0,+set.optMin||0),mx=Math.max(mn,+set.optMax||mn),st=set.start,en=set.end,hs=homes(),useRy=!!HTTP&&$('#opt-ry').checked;
   $('#opt-run').disabled=true;$('#opt-res').innerHTML='';
   try{
-  if(Date.now()-RY.at>30*60e3){RY.days.clear();RY.routes.clear();RY.at=Date.now()}
+  optWarn='';if(Date.now()-RY.at>30*60e3){RY.days.clear();RY.routes.clear();WZ.tt.clear();RY.at=Date.now()}
   /* hinnat: F[a][b] = Map(päivä -> halvin {price,src,leg,dt}); kotikentät yhdistetään solmuksi H */
   const N=[...dest,'H'],idx=c=>isHome(c)?dest.length:dest.indexOf(c),F=N.map(()=>N.map(()=>new Map()));
   const put=(a,b,date,o)=>{const i=idx(a),j=idx(b);if(i<0||j<0||i===j||date<st||date>en)return;const m=F[i][j],c=m.get(date);if(!c||o.price<c.price)m.set(date,{...o,date})};
@@ -456,8 +474,8 @@ async function optimize(){
     /* Wizz Air: yksi haku koko aikaikkunalle jokaiselle reitille, joka on reittikartassa */
     try{stat('Haetaan Wizz Airin reittejä…');const mp=await wizzMap(),wt=[];
       for(const a of codes)for(const b of codes){if(a===b||(isHome(a)&&isHome(b))||!mp.get(a)?.has(b))continue;
-        wt.push(async()=>{for(const f of await wizzDays(a,b,st,en)){put(a,b,f.date,{price:f.price,src:'Wizz Air',from:a,to:b,dt:f.dt});if(!RY.names.has(b)&&WZ.names.has(b))RY.names.set(b,WZ.names.get(b))}})}
-      await pool(wt,3,(d,t)=>stat(`Haetaan Wizz Airin hintoja ${d}/${t}…`))}catch(e){stat('Wizz Air -haku ei onnistunut, jatketaan ilman sitä…')}
+        wt.push(async()=>{let fs;try{fs=await wizzDays(a,b,st,en)}catch(e){if(e.blocked)throw e;return}for(const f of fs){put(a,b,f.date,{price:f.price,src:'Wizz Air',from:a,to:b,dt:f.dt});if(!RY.names.has(b)&&WZ.names.has(b))RY.names.set(b,WZ.names.get(b))}})}
+      await pool(wt,1,(d,t)=>stat(`Haetaan Wizz Airin hintoja ${d}/${t}…`))}catch(e){optWarn=e&&e.blocked?WZ_BLOCK_MSG.replace('Ryanairin tulokset näkyvät.','Tulos laskettiin ilman puuttuvia Wizz Airin hintoja.'):'Wizz Air -haku ei onnistunut, tulos laskettiin ilman sitä.';stat(optWarn)}
   }
   stat('Lasketaan…');await new Promise(r=>setTimeout(r,20));
   const n=dest.length,full=(1<<n)-1,p=Math.max(1,+set.people||1),rooms=Math.ceil(p/Math.max(1,+set.perRoom||1));
@@ -491,8 +509,8 @@ async function optimize(){
 function renderOpt(nf,useRy,noOut=[],noIn=[],dest=[]){
   const st=$('#opt-stat');
   if(!optRes.length){const lst=(no,txt)=>{const yes=dest.filter(c=>!no.includes(c));return no.length?` ${txt}: ${yes.length?yes.join(', '):'ei mihinkään'}${yes.length?' (ei: '+no.join(', ')+')':''}.`:''};
-    st.textContent=`Ei sopivaa reissua kotoa kotiin kaikkien kohteiden kautta ${fd(set.start)}–${fd(set.end)} näillä öillä${(+set.minDays||0)?' ja vähintään '+set.minDays+' päivän pituudella':''}.`+lst(noOut,'Suoria lentoja kotoa on kohteisiin')+lst(noIn,'Suoria lentoja kotiin on kohteista')+` Kokeile vähemmän kohteita, väljempiä öitä tai kirjaa puuttuva yhteys itse, esim. vaihdollinen lento.${useRy?'':' Ryanairin hinnat eivät olleet mukana.'}`;$('#opt-res').innerHTML='';return}
-  st.textContent=`${nf} kelvollista vaihtoehtoa. Halvimmat eri lähtöpäivillä:${FXapprox?' (Wizz Airin hinnat muunnettu euroiksi likimääräisillä kursseilla)':''}`;
+    st.textContent=(optWarn?optWarn+' ':'')+`Ei sopivaa reissua kotoa kotiin kaikkien kohteiden kautta ${fd(set.start)}–${fd(set.end)} näillä öillä${(+set.minDays||0)?' ja vähintään '+set.minDays+' päivän pituudella':''}.`+lst(noOut,'Suoria lentoja kotoa on kohteisiin')+lst(noIn,'Suoria lentoja kotiin on kohteista')+` Kokeile vähemmän kohteita, väljempiä öitä tai kirjaa puuttuva yhteys itse, esim. vaihdollinen lento.${useRy?'':' Ryanairin hinnat eivät olleet mukana.'}`;$('#opt-res').innerHTML='';return}
+  st.textContent=`${optWarn?optWarn+' ':''}${nf} kelvollista vaihtoehtoa. Halvimmat eri lähtöpäivillä:${FXapprox?' (Wizz Airin hinnat muunnettu euroiksi likimääräisillä kursseilla)':''}`;
   $('#opt-res').innerHTML=optRes.map((r,i)=>`<li><div class="oh"><b>${eur(r.total)}/hlö</b><span class="mut">${r.days} pv · liput ${eur(r.fl)}</span><button class="ghost hide" data-optuse="${i}">Käytä tätä</button></div><ol class="tl">${r.segs.map((f,j)=>`<li><span class="d">${fd(f.date||'')}</span><span>${esc(f.from)} → ${esc(f.to)} <small class="mut">${esc(f.src)}${f.dt?' klo '+esc(f.dt.slice(11,16)):''}</small></span><b class="num">${eur(f.price)}</b></li>${r.stays[j]?`<li class="stay"><span class="d">${r.stays[j].n} ${r.stays[j].n===1?'yö':'yötä'}</span><span>${esc(pname(r.stays[j].c))}</span><span></span></li>`:''}`).join('')}</ol>${r.missing.length?`<p class="warn">Asumisen hinta puuttuu: ${esc(r.missing.join(', '))}</p>`:''}</li>`).join('');
 }
 async function useOpt(i){
