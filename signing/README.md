@@ -1,8 +1,7 @@
 # Allekirjoitusavain
 
-Sovelluksen pysyvä allekirjoitusavain on tässä kansiossa omistajan luvalla: sovellus on
-henkilökohtainen, eikä avaimen julkisuudella ole merkitystä. Sama avain pitää säilyttää, jotta
-päivitykset asentuvat vanhan version päälle ja tiedot säilyvät.
+Allekirjoitusavain ei ole repossa. GitHub Actions lukee sen repon salaisuuksista
+`LOMAREITIT_KEYSTORE_B64` ja `LOMAREITIT_STORE_PASSWORD`. Ilman niitä koonti pysähtyy virheeseen.
 
-Jos repon Actions-salaisuudet `LOMAREITIT_KEYSTORE_B64` ja `LOMAREITIT_STORE_PASSWORD` on asetettu,
-koonti käyttää niitä tämän kansion sijaan.
+Säilytä sama avain: päivitys asentuu vanhan version päälle (ja tiedot säilyvät) vain,
+jos jokainen versio on allekirjoitettu samalla avaimella.
